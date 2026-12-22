@@ -18,12 +18,14 @@ Cambios de UltimateRO (fecha y resumen):
 - 2026-12-22: teclado del celular sin pantalla negra y campo del nombre dentro de su marco
 - 2026-12-22: el celular no toca las teclas del PC; menu de muerte y confirmaciones mas grandes
 - 2026-12-22: enlace al codigo fuente en la pantalla de carga (GPL v3)
+- 2026-12-22: aviso para dejar el juego como acceso directo e iconos propios
 
 Archivos modificados o nuevos:
 
 - `applications/api/api.html`
 - `applications/pwa/index.html`
 - `applications/pwa/manifest.webmanifest`
+- `applications/pwa/ur-instalar.js`
 - `applications/tools/ur-empaquetar.mjs`
 - `src/Core/MemoryManager.js`
 - `src/Core/Mobile.js`
