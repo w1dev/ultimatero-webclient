@@ -1,0 +1,55 @@
+# Versiones originales y cambios
+
+Exportado el 2026-12-22. Los archivos completos con nuestros cambios estan en `cliente/`; aqui, contra que version comparar.
+
+## cliente/
+
+- Original: https://github.com/MrAntares/roBrowserLegacy
+- Version de partida: `90f7b49488fa5a31e3811806437462bd6ee95eee`
+
+Cambios de UltimateRO (fecha y resumen):
+
+- 2026-12-22: cambios del prototipo web para celular
+- 2026-12-22: carteles que tapaban NPC, consejos apagados, pantallas de personaje y controles bajo ventanas
+- 2026-12-22: distribucion de la pantalla para celular (menu plegado, chat central, controles visibles)
+- 2026-12-22: distribucion adaptable (568 a 1280 px), ventanas siempre dentro de la pantalla y botones con tamano minimo
+- 2026-12-22: script para generar la version empaquetada
+- 2026-12-22: crear personaje con un toque y doble toque como doble clic en iPhone
+- 2026-12-22: teclado del celular sin pantalla negra y campo del nombre dentro de su marco
+- 2026-12-22: el celular no toca las teclas del PC; menu de muerte y confirmaciones mas grandes
+- 2026-12-22: enlace al codigo fuente en la pantalla de carga (GPL v3)
+
+Archivos modificados o nuevos:
+
+- `applications/api/api.html`
+- `applications/pwa/index.html`
+- `applications/pwa/manifest.webmanifest`
+- `applications/tools/ur-empaquetar.mjs`
+- `src/Core/MemoryManager.js`
+- `src/Core/Mobile.js`
+- `src/Network/PacketStructure.js`
+- `src/Renderer/Renderer.js`
+- `src/UI/ClampToViewport.js`
+- `src/UI/Common.css`
+- `src/UI/Components/BasicInfo/BasicInfoCommon.js`
+- `src/UI/Components/BasicInfo/BasicInfoV4/BasicInfoV4.css`
+- `src/UI/Components/CashShopIcon/CashShopIcon.css`
+- `src/UI/Components/CharCreate/CharCreateCommon.js`
+- `src/UI/Components/CharCreate/CharCreatev4/CharCreatev4.css`
+- `src/UI/Components/CharSelect/CharSelectCommon.js`
+- `src/UI/Components/CharSelect/CharSelectV4/CharSelectV4.css`
+- `src/UI/Components/ChatBox/ChatBox.css`
+- `src/UI/Components/ChatBox/ChatBox.js`
+- `src/UI/Components/EntitySignboard/EntitySignboard.js`
+- `src/UI/Components/MiniMap/MiniMapV2/MiniMapV2.css`
+- `src/UI/Components/MobileUI/MobileUI.css`
+- `src/UI/Components/MobileUI/MobileUI.js`
+- `src/UI/Components/QuickSlot/QuickSlot.css`
+- `src/UI/Components/Roulette/Roulette.js`
+- `src/UI/Components/ShortCut/ShortCut.css`
+- `src/UI/Components/ShortCut/ShortCut.js`
+- `src/UI/Components/TipBox/TipBox.js`
+- `src/UI/Components/WinLogin/WinLoginV2/WinLoginV2.css`
+- `src/Utils/TouchKeyboard.js`
+- `src/Utils/TouchScreen.js`
+

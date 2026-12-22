@@ -1,0 +1,60 @@
+// UltimateRO: textos de la interfaz movil (roBrowser) en espanol. UTF-8. Formato: ID = texto
+
+// --- Guia ---
+GUIDE_TITLE = Guía de controles táctiles
+GUIDE_INTRO = ¡Bienvenido a UltimateRO en el celular! Toca un botón para usarlo, o mantenlo presionado un segundo para ver qué hace. Esta guía explica cada botón.
+GUIDE_COMMAND = Puedes volver a abrir esta guía cuando quieras escribiendo /mobileguide en el chat.
+GUIDE_NEVER_SHOW = No volver a mostrar
+GUIDE_CLOSE = Cerrar
+GUIDE_SECTION_GENERAL = General
+GUIDE_SECTION_SKILLBAR = Barra de skills
+GUIDE_SECTION_ACTIONS = Acciones
+GUIDE_SECTION_LEFT = Barra izquierda
+GUIDE_SECTION_RIGHT = Barra derecha
+GUIDE_JOYSTICK_LABEL = Joystick
+GUIDE_JOYSTICK = Arrastra el joystick de la esquina inferior izquierda para caminar. Tu personaje sigue caminando en esa dirección mientras lo mantengas.
+GUIDE_SKILLROWS_LABEL = F1-F9 / 1-9 / Q-O / A-L
+GUIDE_SKILLROWS = Los nueve botones alrededor del botón de ataque usan los atajos de la fila elegida de la barra de skills. Usa el botón de cambio para pasar de una fila a otra.
+
+// --- Botones (texto al mantener presionado y descripción en la guía) ---
+TIP_toggleUIButton = Mostrar / ocultar los controles
+DESC_toggleUIButton = Muestra u oculta todos los demás botones táctiles. Ocúltalos cuando solo quieras mirar el juego y vuelve a mostrarlos cuando los necesites.
+
+TIP_fullscreenButton = Pantalla completa
+DESC_fullscreenButton = Cambia el juego entre pantalla completa y ventana.
+
+TIP_skillKey = Atajo %s de la barra de skills
+DESC_skillKey = Usa la skill o el item que pusiste en la casilla %s de la barra de skills.
+
+TIP_switchshorcutButton = Cambiar fila de atajos (F1-F9 / 1-9 / Q-O / A-L)
+DESC_switchshorcutButton = Pasa los nueve botones de skills por las cuatro filas de atajos: F1-F9, 1-9, Q-O y A-L.
+
+TIP_attackButton = Atacar al objetivo
+DESC_attackButton = Ataca al objetivo seleccionado. Si no hay ninguno, elige y ataca al monstruo más cercano.
+
+TIP_pickupButton = Recoger el item más cercano
+DESC_pickupButton = Camina hasta el item más cercano en el suelo y lo recoge.
+
+TIP_talktonpcButton = Hablar con el NPC más cercano
+DESC_talktonpcButton = Habla con el NPC más cercano que esté a 3 celdas o menos.
+
+TIP_f10Button = Tamaño del chat (F10)
+DESC_f10Button = Cambia el tamaño de la ventana de chat, igual que F10 en el teclado.
+
+TIP_f12Button = Tamaño de la barra de skills (F12)
+DESC_f12Button = Cambia el tamaño de la barra de skills, igual que F12 en el teclado.
+
+TIP_insButton = Sentarse / pararse
+DESC_insButton = Tu personaje se sienta o se pone de pie (como /sit).
+
+TIP_toggleStatusButton = Mostrar / ocultar estados
+DESC_toggleStatusButton = Muestra u oculta los íconos de estados (buffs) a la derecha de la pantalla.
+
+TIP_toggleTargetingButton = Modo selección
+DESC_toggleTargetingButton = Activa o desactiva el modo selección. Activado, al tocar un monstruo o jugador solo lo seleccionas en vez de atacarlo, y se habilitan los botones de seguir y de objetivo automático.
+
+TIP_toggleAutoFollowButton = Seguir al objetivo
+DESC_toggleAutoFollowButton = Tu personaje sigue al objetivo seleccionado hasta que lo desactives. Requiere el modo selección.
+
+TIP_toggleAutoTargetButton = Objetivo automático
+DESC_toggleAutoTargetButton = Selecciona siempre al monstruo más cercano para que el botón de ataque tenga objetivo. Requiere el modo selección.
