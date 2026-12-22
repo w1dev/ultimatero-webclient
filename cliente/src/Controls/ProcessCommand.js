@@ -1392,6 +1392,15 @@ export function setEmotionShortcut(handler) {
 }
 
 function processCommand(text) {
+	// UltimateRO: los teclados de celular escriben "/Fog" o "/ fog" (mayuscula y espacio automaticos)
+	text = text.trimStart();
+	const typed = text.split(' ')[0];
+	const lower = typed.toLowerCase();
+	const known = name => !!CommandStore[name] || !!aliases[name] || name in Emotions.commands;
+	if (typed !== lower && !known(typed) && known(lower)) {
+		text = lower + text.slice(typed.length);
+	}
+
 	// as the client's chat and macros: an emotion's name (/ok, /ok_<pack>) plays it before any command
 	if (_emotionShortcut && _emotionShortcut('/' + text)) {
 		return;

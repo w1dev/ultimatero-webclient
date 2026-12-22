@@ -22,7 +22,7 @@
 /* UltimateRO: en celular va bajo la barra de skills, al lado del minimapa */
 @media (pointer: coarse) {
 	:host {
-		top: 38px;
+		top: var(--ur-bajo-barra);
 		right: calc(16px + 128px * var(--ur-map) + 6px);
 	}
 }

@@ -111,6 +111,8 @@ window.ROConfigLocal = {
 	// El cliente 2025 usa ROenglishRE: SystemEN/itemInfo.lua carga la tabla traducida + itemInfo_C.lua (customs)
 	usingEnglishProject: true,
 	enableCashShop: true,
+	// UltimateRO: el cliente de PC no tiene ruleta (dueno, 2026-12-22)
+	enableRoulette: false,
 	// UltimateRO: sin la ventana de consejos al entrar (viene en coreano y tapa la pantalla del celular)
 	showTipsAtStartup: false,
 	// UltimateRO: rendimiento en celulares (Renderer.js): densidad maxima del canvas y tope de FPS

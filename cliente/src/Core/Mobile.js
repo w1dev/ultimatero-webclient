@@ -546,6 +546,23 @@ window.addEventListener(
 	{ capture: true, passive: true }
 );
 
+/**
+ * UltimateRO: sin mayuscula ni correccion automatica al escribir. Convertian "/fog" en un comando que no existe y cambiaban
+ * el nombre de la cuenta. Se pone al tocar el campo, antes de que se abra el teclado; los textos largos quedan como estan.
+ */
+window.addEventListener(
+	'touchstart',
+	event => {
+		const field = event.composedPath()[0];
+		if (field instanceof HTMLElement && (field.tagName === 'INPUT' || field.isContentEditable)) {
+			field.setAttribute('autocapitalize', 'none');
+			field.setAttribute('autocorrect', 'off');
+			field.spellcheck = false;
+		}
+	},
+	{ capture: true, passive: true }
+);
+
 //Add mobile UI on touch
 function touchDevice(event) {
 	Session.isTouchDevice = true;

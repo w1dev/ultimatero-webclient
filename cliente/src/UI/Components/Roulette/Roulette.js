@@ -154,7 +154,7 @@ function addRouletteIcon() {
 	Object.assign(_iconBtn.style, {
 		position: 'absolute',
 		// UltimateRO: en celular, al lado del icono de la cash shop y no debajo
-		top: isTouchScreen() ? '39px' : '74px',
+		top: isTouchScreen() ? 'calc(1px + var(--ur-bajo-barra))' : '74px',
 		right: isTouchScreen() ? 'calc(70px + 128px * var(--ur-map))' : '145px',
 		width: '43px',
 		height: '43px',

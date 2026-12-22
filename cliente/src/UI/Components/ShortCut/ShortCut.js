@@ -159,9 +159,24 @@ ShortCut.init = function init() {
 };
 
 /**
+ * @var {ResizeObserver} UltimateRO: cuenta las filas abiertas
+ */
+let _rowsObserver = null;
+
+/**
  * Append to body
  */
 ShortCut.onAppend = function onAppend() {
+	// UltimateRO: en celular, lo que va debajo de la barra baja segun las filas abiertas
+	if (isTouchScreen() && window.ResizeObserver && !_rowsObserver) {
+		_rowsObserver = new ResizeObserver(() => {
+			const rows = Math.round(this._host.offsetHeight / 34);
+			document.documentElement.style.setProperty('--ur-filas', rows);
+			document.documentElement.dataset.urFilas = rows;
+		});
+		_rowsObserver.observe(this._host);
+	}
+
 	// Set height first so position clamping uses correct dimensions
 	this._host.style.height = `${34 * _preferences.size}px`;
 	ShortCut.onSizeChange(_preferences.size);

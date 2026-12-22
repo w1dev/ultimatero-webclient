@@ -48,3 +48,59 @@
 	width: 32px;
 	height: 32px;
 }
+
+/*
+ * UltimateRO: en celular los botones de la derecha los tapaban. Van en fila bajo el nombre del personaje (mas chicos) y
+ * siguen en otra linea si no caben; el resto de la fila deja pasar los toques al mapa.
+ */
+@media (pointer: coarse) {
+	:host {
+		top: 66px;
+		left: 8px;
+		right: auto;
+		pointer-events: none;
+	}
+
+	#StatusIcons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 3px;
+		width: min(270px, calc(100vw - 270px));
+	}
+
+	#StatusIcons .state,
+	#StatusIcons .state canvas,
+	#StatusIcons .state .pie {
+		width: 24px;
+		height: 24px;
+	}
+
+	#StatusIcons .state {
+		position: relative;
+		top: auto !important;
+		right: auto !important;
+		pointer-events: auto;
+	}
+
+	#StatusIcons .state .description {
+		top: 27px;
+		right: auto;
+		left: 0;
+	}
+}
+
+/* Aqui los botones de herramientas estan en esa misma fila: los estados siguen a su derecha, sin meterse bajo la barra */
+@media (pointer: coarse) and (max-width: 780px) {
+	:host {
+		left: 88px;
+	}
+
+	#StatusIcons {
+		width: calc(100vw - 350px - 92px * clamp(0, var(--ur-filas) - 2, 1));
+	}
+}
+@media (pointer: coarse) and (min-width: 641px) and (max-width: 780px) {
+	#StatusIcons {
+		width: calc(100vw - 350px - 145px * clamp(0, var(--ur-filas) - 2, 1));
+	}
+}

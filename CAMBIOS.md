@@ -21,6 +21,8 @@ Cambios de UltimateRO (fecha y resumen):
 - 2026-12-22: aviso para dejar el juego como acceso directo e iconos propios
 - 2026-12-22: sin las tareas automaticas de GitHub del proyecto original
 - 2026-12-22: menu de otro jugador al mantener presionado, recuperar el mapa si se pierde el contexto grafico y que un efecto roto no borre a los personajes
+- 2026-12-22: iconos de estado bajo el nombre y Cash Shop y ruleta bajo la barra de skills, en celular
+- 2026-12-22: los comandos aceptan la mayuscula y el espacio que pone el teclado del celular
 
 Archivos modificados o nuevos:
 
@@ -29,6 +31,7 @@ Archivos modificados o nuevos:
 - `applications/pwa/manifest.webmanifest`
 - `applications/pwa/ur-instalar.js`
 - `applications/tools/ur-empaquetar.mjs`
+- `src/Controls/ProcessCommand.js`
 - `src/Core/MemoryManager.js`
 - `src/Core/Mobile.js`
 - `src/Core/RenderGuard.js`
@@ -62,6 +65,7 @@ Archivos modificados o nuevos:
 - `src/UI/Components/Roulette/Roulette.js`
 - `src/UI/Components/ShortCut/ShortCut.css`
 - `src/UI/Components/ShortCut/ShortCut.js`
+- `src/UI/Components/StatusIcons/StatusIcons.css`
 - `src/UI/Components/TipBox/TipBox.js`
 - `src/UI/Components/WinLogin/WinLoginV2/WinLoginV2.css`
 - `src/Utils/TouchKeyboard.js`

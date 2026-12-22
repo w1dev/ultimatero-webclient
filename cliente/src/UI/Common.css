@@ -210,6 +210,10 @@ ui-button {
 		--ur-joy-left: 10vw;
 		--ur-pad-right: max(10vw, 80px);
 		--ur-map: 1;
+		/* Alto de la barra de skills: filas abiertas (ShortCut.js las cuenta) por su escala */
+		--ur-filas: 1;
+		--ur-barra: 1;
+		--ur-bajo-barra: calc(4px + 34px * var(--ur-filas) * var(--ur-barra));
 	}
 }
 @media (pointer: coarse) and (max-width: 860px) {
@@ -221,6 +225,7 @@ ui-button {
 	:root {
 		--ur-joy-left: 44px;
 		--ur-pad-right: 76px;
+		--ur-barra: 0.8;
 	}
 }
 
@@ -241,5 +246,20 @@ ui-button {
 	:host(#Escape) {
 		left: calc(50% - 140px) !important;
 		top: calc(50% - 100px) !important;
+	}
+}
+
+/*
+ * UltimateRO: con 3 o 4 filas de skills en una pantalla baja, el Cash Shop y la ruleta quedarian encima de F7-F9 y se
+ * abririan en plena pelea: se esconden hasta que se cierre alguna fila.
+ */
+@media (pointer: coarse) and (max-height: 340px) {
+	html:is([data-ur-filas='3'], [data-ur-filas='4']) :is(#CashShopIcon, .rouletteIcon) {
+		visibility: hidden !important;
+	}
+}
+@media (pointer: coarse) and (max-height: 380px) {
+	html[data-ur-filas='4'] :is(#CashShopIcon, .rouletteIcon) {
+		visibility: hidden !important;
 	}
 }
