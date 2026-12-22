@@ -37,3 +37,29 @@
 #ContextMenu .menu div:hover {
 	background-color: #739cef;
 }
+
+/* UltimateRO: opciones del tamano de un dedo; si no caben todas, el menu se desliza */
+@media (pointer: coarse) {
+	#ContextMenu .menu {
+		max-height: calc(100% - 8px);
+		box-sizing: border-box;
+		padding: 4px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		touch-action: pan-y;
+	}
+
+	#ContextMenu .menu div {
+		display: flex;
+		align-items: center;
+		min-width: 170px;
+		height: 38px;
+		padding: 0 12px;
+		border-radius: 4px;
+		font-size: 14px;
+	}
+
+	#ContextMenu .menu div:active {
+		background-color: #739cef;
+	}
+}

@@ -22,6 +22,7 @@ import EntityComposer from 'Renderer/Entity/EntityComposer.js';
 import EntityOverlay from 'Renderer/Entity/EntityOverlay.js';
 import StatusState from 'DB/Status/StatusState.js';
 import PerfProbe from 'Core/PerfProbe.js';
+import { reportRenderError } from 'Core/RenderGuard.js'; // UltimateRO
 const _list = [];
 
 /**
@@ -646,7 +647,12 @@ function renderList(modelView, projection, renderEffects, tick) {
 			if (_list[i].culled) {
 				continue;
 			}
-			_list[i].render(modelView, projection, tick);
+			try {
+				_list[i].render(modelView, projection, tick);
+			} catch (error) {
+				// UltimateRO: solo se pierde este personaje, no los que faltan por dibujar
+				reportRenderError('entity ' + _list[i].objecttype + ' job ' + _list[i]._job, error);
+			}
 			rendered++;
 		}
 	}

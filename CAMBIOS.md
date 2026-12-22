@@ -19,6 +19,8 @@ Cambios de UltimateRO (fecha y resumen):
 - 2026-12-22: el celular no toca las teclas del PC; menu de muerte y confirmaciones mas grandes
 - 2026-12-22: enlace al codigo fuente en la pantalla de carga (GPL v3)
 - 2026-12-22: aviso para dejar el juego como acceso directo e iconos propios
+- 2026-12-22: sin las tareas automaticas de GitHub del proyecto original
+- 2026-12-22: menu de otro jugador al mantener presionado, recuperar el mapa si se pierde el contexto grafico y que un efecto roto no borre a los personajes
 
 Archivos modificados o nuevos:
 
@@ -29,8 +31,16 @@ Archivos modificados o nuevos:
 - `applications/tools/ur-empaquetar.mjs`
 - `src/Core/MemoryManager.js`
 - `src/Core/Mobile.js`
+- `src/Core/RenderGuard.js`
 - `src/Network/PacketStructure.js`
+- `src/Renderer/EffectManager.js`
+- `src/Renderer/EntityManager.js`
+- `src/Renderer/GR2/GR2ModelRenderer.js`
+- `src/Renderer/Map/AnimatedModels.js`
+- `src/Renderer/Map/Ground.js`
+- `src/Renderer/MapRenderer.js`
 - `src/Renderer/Renderer.js`
+- `src/Renderer/SpriteRenderer.js`
 - `src/UI/ClampToViewport.js`
 - `src/UI/Common.css`
 - `src/UI/Components/BasicInfo/BasicInfoCommon.js`
@@ -42,6 +52,8 @@ Archivos modificados o nuevos:
 - `src/UI/Components/CharSelect/CharSelectV4/CharSelectV4.css`
 - `src/UI/Components/ChatBox/ChatBox.css`
 - `src/UI/Components/ChatBox/ChatBox.js`
+- `src/UI/Components/ContextMenu/ContextMenu.css`
+- `src/UI/Components/ContextMenu/ContextMenu.js`
 - `src/UI/Components/EntitySignboard/EntitySignboard.js`
 - `src/UI/Components/MiniMap/MiniMapV2/MiniMapV2.css`
 - `src/UI/Components/MobileUI/MobileUI.css`

@@ -76,6 +76,18 @@ var UR_WS_ORIGIN = (location.protocol === 'https:' ? 'wss://' : 'ws://') + locat
 		if (f) { try { hook(f.contentWindow, 'game'); } catch (e) {} }
 	}, 200);
 })();
+/**
+ * UltimateRO: en la beta, avisar las fallas de dibujo para poder arreglarlas. Solo el texto tecnico de la falla (que pieza y
+ * en que linea); nada del jugador, del chat ni de su cuenta. Como mucho 10 por visita. La API la define Core/RenderGuard.js.
+ */
+(function () {
+	if (location.protocol !== 'https:') return;
+	var enviados = 0;
+	window.addEventListener('ur-falla', function (e) {
+		if (enviados++ >= 10) return;
+		try { fetch('/__falla?d=' + encodeURIComponent(String(e.detail).slice(0, 700)), { credentials: 'same-origin', cache: 'no-store', keepalive: true }).catch(function () {}); } catch (x) {}
+	});
+})();
 window.ROConfigLocal = {
 	servers: [
 		{

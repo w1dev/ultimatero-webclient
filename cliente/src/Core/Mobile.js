@@ -22,6 +22,7 @@ import Mouse from 'Controls/MouseEventHandler.js';
 import KEYS from 'Controls/KeyEventHandler.js';
 import MobileUI from 'UI/Components/MobileUI/MobileUI.js';
 import { deepElementFromPoint } from 'UI/TouchDrag.js'; // UltimateRO
+import EntityManager from 'Renderer/EntityManager.js'; // UltimateRO
 
 /**
  * @var {boolean} is doing a gesture ?
@@ -62,7 +63,7 @@ const VIEWPORT_META = 'width=device-width, initial-scale=1.0, maximum-scale=1.0,
  * events) instead of being treated as a click on the map.
  */
 const UI_TOUCH_SELECTOR =
-	'input, textarea, select, button, a, label, [contenteditable], ui-button, [data-background], [data-hover], [data-down], .event_add_cursor, td.tab, .draggable';
+	'input, textarea, select, button, a, label, [contenteditable], ui-button, [data-background], [data-hover], [data-down], .event_add_cursor, td.tab, .draggable, #ContextMenu';
 
 /**
  * Does the touch land on an interactive UI element (walking through Shadow DOM) ?
@@ -195,6 +196,53 @@ function touchTranslationY(oldTouches, touches) {
 }
 
 /**
+ * UltimateRO: mantener presionado = clic derecho. En celular no habia forma de abrir el menu de otro jugador (invitar a la
+ * guild o a la party, chat, comercio, ver equipo) ni el de la mascota u homunculo. Un toque corto hace lo de siempre.
+ */
+const HOLD = { ms: 300, distance: 14 }; // ademas de los 200 ms del toque
+let _holdTimer = -1;
+let _holdStart = null;
+
+function holdTarget() {
+	const entity = EntityManager.getOverEntity();
+	if (!entity || entity === Session.Entity || Mouse.state === Mouse.MOUSE_STATE.USESKILL) {
+		return null;
+	}
+	const { TYPE_PC, TYPE_PET, TYPE_HOM, TYPE_MERC } = entity.constructor;
+	return [TYPE_PC, TYPE_PET, TYPE_HOM, TYPE_MERC].includes(entity.objecttype) ? entity : null;
+}
+
+function cancelHold() {
+	if (_holdTimer > -1) {
+		Events.clearTimeout(_holdTimer);
+		_holdTimer = -1;
+		return true;
+	}
+	return false;
+}
+
+function startHold(entity) {
+	_holdStart = { x: Mouse.screen.x, y: Mouse.screen.y };
+	_holdTimer = Events.setTimeout(() => {
+		_holdTimer = -1;
+		Mouse.intersect = false;
+		_intersect = false;
+		_held = true;
+		if (navigator.vibrate) {
+			navigator.vibrate(15);
+		}
+		Mouse.screen.x = _holdStart.x;
+		Mouse.screen.y = _holdStart.y;
+		entity.onContextMenu();
+	}, HOLD.ms);
+}
+
+/**
+ * @var {boolean} este toque ya abrio el menu: al levantar el dedo no se hace nada mas
+ */
+let _held = false;
+
+/**
  * Delayed tap on the map: only dispatched when no gesture started meanwhile
  */
 const delayedClick = () => {
@@ -203,6 +251,18 @@ const delayedClick = () => {
 	}
 
 	_timer = -1;
+
+	// UltimateRO: dedo todavia apoyado sobre otro personaje: esperar para saber si es toque o mantener
+	const target = _intersect && holdTarget();
+	if (target) {
+		startHold(target);
+		return;
+	}
+
+	pressMap();
+};
+
+function pressMap() {
 
 	if (Mobile.onTouchStart) {
 		Mobile.onTouchStart();
@@ -213,7 +273,7 @@ const delayedClick = () => {
 	}
 
 	Mouse.intersect = _intersect;
-};
+}
 
 /**
  * Start touching the screen
@@ -246,6 +306,8 @@ const onTouchStart = event => {
 		Events.clearTimeout(_timer);
 		_timer = -1;
 	}
+	cancelHold(); // UltimateRO
+	_held = false;
 
 	// Gesture
 	if (_touches.length > 1) {
@@ -290,6 +352,17 @@ function onTouchEnd(event) {
 		return;
 	}
 
+	// UltimateRO: ya se abrio el menu, o se solto antes de tiempo (era un toque normal)
+	if (_held) {
+		_held = false;
+		return;
+	}
+	if (cancelHold()) {
+		_intersect = false;
+		pressMap();
+		return;
+	}
+
 	if (Mobile.onTouchEnd) {
 		Mobile.onTouchEnd();
 	}
@@ -309,6 +382,8 @@ function onTouchCancel(event) {
 
 	if (_uiTouch) {
 		_uiTouch = false;
+	} else if (_held || cancelHold()) {
+		_held = false; // UltimateRO
 	} else if (_processGesture) {
 		_processGesture = false;
 		KEYS.SHIFT = false;
@@ -336,6 +411,16 @@ function onTouchMove(event) {
 
 	Mouse.screen.x = touches[0].pageX;
 	Mouse.screen.y = touches[0].pageY;
+
+	// UltimateRO: si el dedo se mueve no es "mantener": sigue como un toque normal (caminar)
+	if (
+		_holdTimer > -1 &&
+		Math.hypot(Mouse.screen.x - _holdStart.x, Mouse.screen.y - _holdStart.y) > HOLD.distance &&
+		cancelHold()
+	) {
+		pressMap();
+		return;
+	}
 
 	// Not in gesture, just process
 	if (!_processGesture) {

@@ -24,6 +24,7 @@ import Session from 'Engine/SessionStorage.js';
 import PostProcess from 'Renderer/Effects/PostProcess.js';
 import MemoryManager from 'Core/MemoryManager.js';
 import PerfProbe from 'Core/PerfProbe.js';
+import { notify } from 'Core/RenderGuard.js'; // UltimateRO
 import Thread from 'Core/Thread.js';
 import Client from 'Core/Client.js';
 import SpriteBatch from 'Renderer/SpriteBatch.js';
@@ -206,12 +207,15 @@ class Renderer {
 	static onContextLost(event) {
 		event.preventDefault(); // Prevent default browser behavior (which is not restoring)
 		this.contextLost = true;
+		notify('contexto WebGL perdido'); // UltimateRO
 		console.warn('[Renderer] WebGL Context Lost! Pausing rendering.');
 
 		// Free cached image data — GPU textures are already gone,
 		// clean JS-side cache so assets reload fresh on context restore
 		MemoryManager.forceClean(null, /\.(bmp|jpg|png|spr|pal|str)$/i);
 
+		// UltimateRO: stop() olvida quien dibuja; se guarda para retomarlo al volver
+		this._lostCallbacks = this.renderCallbacks.slice();
 		this.stop();
 
 		// Create/Show overlay message
@@ -220,7 +224,7 @@ class Renderer {
 			this.errorOverlay.style.cssText =
 				'position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); color:white; display:flex; flex-direction:column; justify-content:center; align-items:center; z-index:10000; text-align:center;';
 			this.errorOverlay.innerHTML =
-				'<h2 style="color:#ff6b6b; margin-bottom:10px;">Graphics Context Lost</h2><p>The browser lost connection to the GPU.</p><p style="font-size:0.9em; opacity:0.8;">Attempting to restore automatically...</p>';
+				'<h2 style="margin:0 0 8px; font:600 20px system-ui,sans-serif;">Recuperando la imagen…</h2><p style="margin:0; font:15px/1.4 system-ui,sans-serif;">Tu celular liberó memoria gráfica. Sigues conectado.</p>';
 			document.body.appendChild(this.errorOverlay);
 		} else {
 			this.errorOverlay.style.display = 'flex';
@@ -234,10 +238,6 @@ class Renderer {
 	static onContextRestored(event) {
 		console.info('[Renderer] WebGL Context Restored! Re-initializing...');
 		this.contextLost = false;
-
-		if (this.errorOverlay) {
-			this.errorOverlay.style.display = 'none';
-		}
 
 		const gl = this.gl;
 
@@ -273,9 +273,30 @@ class Renderer {
 		// Resume GPU texture uploads deferred while context was lost
 		Client.resumePendingGpuUploads();
 
-		// Resume Render Loop
-		this.render();
+		// UltimateRO: retomar lo que se dibujaba. El mapa perdio su geometria y sus texturas: hay que volver a cargarlo
+		// (sin eso quedaba todo negro hasta reiniciar el juego)
+		const callbacks = this._lostCallbacks || [];
+		const done = () => {
+			if (this.errorOverlay && !this.contextLost) {
+				this.errorOverlay.style.display = 'none';
+			}
+		};
+		this._lostCallbacks = null;
+		const world = this.restoreWorld && this.restoreWorld(callbacks, done);
+		callbacks.filter(fn => fn !== world).forEach(fn => this.render(fn));
+		if (!world) {
+			this.render();
+			done();
+		}
 	}
+
+	/**
+	 * UltimateRO: vuelve a cargar el mapa tras perder el contexto (lo define MapRenderer).
+	 * Devuelve la funcion de dibujo del mapa si la recarga empezo, o null.
+	 *
+	 * @type {function|null}
+	 */
+	static restoreWorld = null;
 
 	/**
 	 * Show renderer

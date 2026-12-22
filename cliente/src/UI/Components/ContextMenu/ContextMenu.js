@@ -63,8 +63,9 @@ ContextMenu.onAppend = function onAppend() {
 		y = y - height;
 	}
 
-	menu.style.top = y + 'px';
-	menu.style.left = x + 'px';
+	// UltimateRO: con el menu lleno tampoco debe salirse de la pantalla
+	menu.style.top = Math.max(4, y) + 'px';
+	menu.style.left = Math.max(4, x) + 'px';
 };
 
 /**
@@ -90,6 +91,7 @@ ContextMenu.addElement = function addElement(text, callback) {
 		callback();
 	});
 	root.querySelector('.menu').appendChild(item);
+	ContextMenu.onAppend(); // UltimateRO: se abre vacio; el tamano real se sabe al agregar cada opcion
 };
 
 /**

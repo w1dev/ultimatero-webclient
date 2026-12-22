@@ -593,6 +593,13 @@ function syncAfterBatch() {
  * Sprite Renderer NameSpace
  */
 class SpriteRenderer {
+	/**
+	 * UltimateRO: el programa murio con el contexto perdido; init() lo rehace
+	 */
+	static contextRestored() {
+		_program = null;
+	}
+
 	static get gl() {
 		return _gl;
 	}

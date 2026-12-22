@@ -1183,6 +1183,10 @@ function clear() {
 }
 
 export default {
+	// UltimateRO: el programa murio con el contexto perdido; init() lo rehace
+	contextRestored: () => {
+		_program = null;
+	},
 	init: init,
 	free: free,
 	render: render,

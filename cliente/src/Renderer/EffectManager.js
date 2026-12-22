@@ -10,6 +10,7 @@
  * Load dependencies
  */
 import EffectDB from 'DB/Effects/EffectTable.js';
+import { reportRenderError } from 'Core/RenderGuard.js'; // UltimateRO
 import SkillEffect from 'DB/Skills/SkillEffect.js';
 import { motionEffectForPacket } from 'DB/Skills/SkillMotionEffect.js';
 import SkillUnit, { SkillUnitEnd, SkillUnitFallback, SkillUnitModel } from 'DB/Skills/SkillUnit.js';
@@ -676,7 +677,14 @@ class EffectManager {
 				let fxRendered = 0;
 				let fxCulled = 0;
 
-				constructor.beforeRender(gl, modelView, projection, fog, tick, null);
+				// UltimateRO: un efecto que falla se descarta (antes cortaba el cuadro y dejaba invisibles a los personajes)
+				try {
+					constructor.beforeRender(gl, modelView, projection, fog, tick, null);
+				} catch (error) {
+					reportRenderError('effect class ' + keys[i], error);
+					list.length = 0;
+					continue;
+				}
 
 				for (j = 0, size = list.length; j < size; ++j) {
 					const effect = list[j];
@@ -738,27 +746,41 @@ class EffectManager {
 						}
 					}
 
+					let broken = false; // UltimateRO
 					if (!culled && !effect.needCleanUp) {
-						if (!effect.ready && effect.needInit) {
-							effect.init(gl);
-							effect.needInit = false;
-						}
+						try {
+							if (!effect.ready && effect.needInit) {
+								effect.init(gl);
+								effect.needInit = false;
+							}
 
-						if (effect.ready) {
-							effect.render(gl, tick);
-							fxRendered++;
-						} else if (effect.endTick > 0 && tick > effect.endTick) {
-							// Never became ready (its texture is missing): expire it anyway
+							if (effect.ready) {
+								effect.render(gl, tick);
+								fxRendered++;
+							} else if (effect.endTick > 0 && tick > effect.endTick) {
+								// Never became ready (its texture is missing): expire it anyway
+								effect.needCleanUp = true;
+							}
+						} catch (error) {
+							const inst = effect._Params && effect._Params.Inst;
+							reportRenderError('effect ' + keys[i] + ' id ' + (inst ? inst.effectID : '?'), error);
 							effect.needCleanUp = true;
+							broken = true;
 						}
 					}
 
 					// Try repeating the effect.
-					size += repeatEffect(effect);
+					if (!broken) {
+						size += repeatEffect(effect);
+					}
 
 					if (effect.needCleanUp) {
 						if (effect.free) {
-							effect.free(gl);
+							try {
+								effect.free(gl);
+							} catch (error) {
+								reportRenderError('effect free ' + keys[i], error);
+							}
 						}
 						list.splice(j, 1);
 						j--;
@@ -766,7 +788,11 @@ class EffectManager {
 					}
 				}
 
-				constructor.afterRender(gl);
+				try {
+					constructor.afterRender(gl);
+				} catch (error) {
+					reportRenderError('effect class end ' + keys[i], error);
+				}
 
 				if (perfOn && (fxTotal > 0 || fxRendered > 0)) {
 					PerfProbe.addEffectTime(keys[i], performance.now() - fxT0, fxTotal, fxRendered);

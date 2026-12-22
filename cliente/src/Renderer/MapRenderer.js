@@ -770,6 +770,7 @@ function onMapComplete(success, error) {
 
 	// Initialize renderers
 	Renderer.init();
+	Renderer.restoreWorld = restoreWorld; // UltimateRO: aqui y no al cargar el modulo (Renderer aun no existe: importacion circular)
 	const gl = Renderer.getContext();
 
 	SpriteRenderer.init(gl);
@@ -816,6 +817,71 @@ function onMapComplete(success, error) {
 			MapRenderer.setMap(mapname);
 		}
 	});
+}
+
+/**
+ * UltimateRO: el navegador recupero el contexto WebGL (memoria grafica llena, celular bloqueado, cambio de app...). Se
+ * recarga solo el mundo: los personajes y las ventanas siguen, y al servidor no se le avisa nada.
+ *
+ * @param {Array<function>} callbacks - lo que se estaba dibujando
+ * @param {function} done - al terminar
+ * @returns {function|null}
+ */
+function restoreWorld(callbacks, done) {
+	if (!MapRenderer.currentMap || MapRenderer.loading || !callbacks.includes(MapRenderer.onRender)) {
+		return null;
+	}
+
+	const gl = Renderer.getContext();
+	const worldResource = MapRenderer.currentMap.replace(/\.gat$/i, '.rsw');
+	const loadId = ++MapRenderer._loadId;
+
+	Sounds.free();
+	Effects.free();
+	Ground.free(gl);
+	Water.free(gl);
+	Models.free(gl);
+	AnimatedModels.free(gl);
+	OccluderFade.free(gl);
+	GR2ModelRenderer.free(gl);
+	GridSelector.free(gl);
+	Damage.free(gl);
+	EffectManager.free(gl);
+	Sky.free(gl);
+	PostProcess.clean(gl);
+	[Ground, AnimatedModels, GR2ModelRenderer, SpriteRenderer].forEach(part => part.contextRestored());
+	// Los monstruos en 3D (Emperium) se vuelven a enganchar solos al dibujarse
+	EntityManager.forEach(entity => {
+		entity.gr2Model = null;
+	});
+	Mouse.intersect = false;
+
+	Thread.hook('MAP_PROGRESS', () => {});
+	Thread.hook('MAP_WORLD', loadEvent(onWorldComplete));
+	Thread.hook('MAP_GROUND', loadEvent(onGroundComplete));
+	Thread.hook('MAP_ALTITUDE', loadEvent(onAltitudeComplete));
+	Thread.hook('MAP_MODELS', loadEvent(onModelsComplete));
+	Thread.hook('MAP_ANIMATED_MODEL', loadEvent(onAnimatedModelComplete));
+	MapRenderer._loadRequest = Thread.send(
+		'LOAD_MAP',
+		worldResource,
+		loadStep(loadId, success => {
+			if (success) {
+				SpriteRenderer.init(gl);
+				Sky.init(gl, worldResource, MapRenderer.fog);
+				Damage.init(gl);
+				EffectManager.init(gl);
+				ScreenEffectManager.init(gl, worldResource);
+				registerPostProcessModules(gl);
+				Sky.setUpCloudData();
+				Renderer.render(MapRenderer.onRender);
+				Mouse.intersect = true;
+			}
+			done();
+		})
+	);
+
+	return MapRenderer.onRender;
 }
 
 /**

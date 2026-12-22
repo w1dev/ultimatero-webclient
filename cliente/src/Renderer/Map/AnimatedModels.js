@@ -1390,6 +1390,10 @@ function hasAnimatedModels() {
  * Export
  */
 export default {
+	// UltimateRO: el programa murio con el contexto perdido; init() lo rehace
+	contextRestored: () => {
+		_program = null;
+	},
 	playbackFrame: playbackFrame,
 	animationElapsed: animationElapsed,
 	sampleTextureChannels: sampleTextureChannels,

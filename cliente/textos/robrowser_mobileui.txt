@@ -2,7 +2,7 @@
 
 // --- Guia ---
 GUIDE_TITLE = Guía de controles táctiles
-GUIDE_INTRO = ¡Bienvenido a UltimateRO en el celular! Toca un botón para usarlo, o mantenlo presionado un segundo para ver qué hace. Esta guía explica cada botón.
+GUIDE_INTRO = ¡Bienvenido a UltimateRO en el celular! Toca un botón para usarlo, o mantenlo presionado un segundo para ver qué hace. Esta guía explica cada botón. Para invitar, comerciar o chatear con otro jugador, mantén el dedo sobre su personaje.
 GUIDE_COMMAND = Puedes volver a abrir esta guía cuando quieras escribiendo /mobileguide en el chat.
 GUIDE_NEVER_SHOW = No volver a mostrar
 GUIDE_CLOSE = Cerrar
