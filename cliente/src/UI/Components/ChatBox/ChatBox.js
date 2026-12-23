@@ -199,7 +199,7 @@ ChatBox.init = function init() {
 
 	// Keep chat log area click-through for walking; only block over interactive UI parts.
 	// For GUIComponent, set up manual mouse intersection blocking on interactive elements.
-	const interactiveSelector = '.input, .chat-function, .battlemode, .event_add_cursor';
+	const interactiveSelector = '.input, .chat-function, .battlemode, .event_add_cursor, .fold';
 	const interactiveEls = root.querySelectorAll(interactiveSelector);
 	interactiveEls.forEach(el => {
 		let _intersect;
@@ -609,13 +609,20 @@ ChatBox.init = function init() {
 
 	const bmtoggle = root.querySelector('.battlemode .bmtoggle');
 	if (bmtoggle) {
-		bmtoggle.addEventListener('click', () => {
-			const inputEl = root.querySelector('.input');
-			const bmEl = root.querySelector('.battlemode');
-			if (inputEl) inputEl.style.display = inputEl.style.display === 'none' ? 'block' : 'none';
-			if (bmEl) bmEl.style.display = bmEl.style.display === 'none' ? 'block' : 'none';
-		});
+		if (isTouchScreen()) {
+			bmtoggle.textContent = 'Chat'; // UltimateRO
+		}
+		bmtoggle.addEventListener('click', () => setInputMode(!isInputMode()));
 	}
+	// UltimateRO: escribir de inmediato, y plegar
+	root.querySelector('.battlemode .write').addEventListener('click', () => {
+		setInputMode(true);
+		inputChatbox.focus();
+	});
+	root.querySelector('.fold').addEventListener('click', () => {
+		inputChatbox.blur();
+		setInputMode(false);
+	});
 
 	const battleopt2 = root.querySelector('.chat-function .battleopt2');
 	if (battleopt2) {
@@ -894,15 +901,29 @@ ChatBox.switchTab = function switchTab(tabID) {
 };
 
 /**
+ * UltimateRO: con la linea para escribir a la vista, el chat esta abierto. Sin ella, en celular queda plegado: solo los
+ * ultimos mensajes, sin pestanas ni fondo, y los toques pasan al mapa.
+ */
+function isInputMode() {
+	return _root().querySelector('.input').style.display !== 'none';
+}
+
+function setInputMode(open) {
+	const root = _root();
+	root.querySelector('.input').style.display = open ? 'block' : 'none';
+	root.querySelector('.battlemode').style.display = open ? 'none' : 'block';
+	root.querySelector('#chatbox').classList.toggle('folded', !open && isTouchScreen());
+
+	const content = root.querySelector('.content.active');
+	if (content && isTouchScreen()) content.scrollTop = content.scrollHeight;
+}
+
+/**
  * Once append to HTML
  */
 ChatBox.onAppend = function OnAppend() {
 	const root = _root();
-	const inputEl = root.querySelector('.input');
-	if (inputEl) inputEl.style.display = 'none';
-
-	const bmEl = root.querySelector('.battlemode');
-	if (bmEl) bmEl.style.display = 'block';
+	setInputMode(false);
 
 	const content = root.querySelector('.content.active');
 	if (content) content.scrollTop = content.scrollHeight;
@@ -1147,11 +1168,8 @@ ChatBox.onKeyDown = function OnKeyDown(event) {
 				return false;
 			}
 
-			const input = root.querySelector('.input');
-			if (input && input.style.display === 'none') {
-				input.style.display = 'block';
-				const bmEl = root.querySelector('.battlemode');
-				if (bmEl) bmEl.style.display = 'none';
+			if (!isInputMode()) {
+				setInputMode(true);
 			}
 
 			messageBox.focus();
@@ -1187,7 +1205,6 @@ ChatBox.toggleChat = function toggleChat() {
  */
 ChatBox.submit = function Submit() {
 	const root = _root();
-	const inputEl = root.querySelector('.input');
 	const $user = root.querySelector('.input .username');
 	const $text = root.querySelector('.input-chatbox');
 
@@ -1198,13 +1215,13 @@ ChatBox.submit = function Submit() {
 
 	// Battle mode
 	if (!trimmedText.length) {
-		const bmEl = root.querySelector('.battlemode');
-		if (inputEl) inputEl.style.display = inputEl.style.display === 'none' ? 'block' : 'none';
-		if (bmEl) bmEl.style.display = bmEl.style.display === 'none' ? 'block' : 'none';
+		setInputMode(!isInputMode());
 
-		if (inputEl && inputEl.style.display !== 'none') {
+		if (isInputMode()) {
 			isChatOn = true;
 			$text.focus();
+		} else if (isTouchScreen()) {
+			$text.blur(); // UltimateRO: Enter sin texto cierra tambien el teclado
 		}
 		const chatmode = isChatOn ? 'on' : 'off';
 		Client.loadFile(`${DB.INTERFACE_PATH}basic_interface/chatmode_${chatmode}.bmp`, data => {
@@ -1508,10 +1525,20 @@ ChatBox.updateHeight = function changeHeight(AlwaysVisible) {
 	const content = root.querySelector('.contentwrapper');
 	const bottomBefore = getChatBottomAnchorPx(root, this.__lastBottomY);
 
+	// UltimateRO: plegado, el boton de tamano lo abre
+	if (root.querySelector('#chatbox').classList.contains('folded')) {
+		setInputMode(true);
+		return;
+	}
+
 	_heightIndex = (_heightIndex + 1) % HeightList.length;
 
 	if (_heightIndex === 0 && AlwaysVisible) {
 		_heightIndex = 1;
+	}
+	// UltimateRO: en celular se pliega con su boton; sin chat a la vista no habria como volver
+	if (isTouchScreen()) {
+		_heightIndex = Math.max(2, _heightIndex);
 	}
 
 	if (content) content.style.height = `${HeightList[_heightIndex]}px`;

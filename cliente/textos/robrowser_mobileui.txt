@@ -14,7 +14,7 @@ GUIDE_SECTION_RIGHT = Barra derecha
 GUIDE_JOYSTICK_LABEL = Joystick
 GUIDE_JOYSTICK = Apoya el pulgar en la zona de abajo a la izquierda y arrástralo: el joystick aparece donde pusiste el dedo. Puedes caminar y usar skills a la vez. Un toque corto en esa zona cuenta como un toque normal en el mapa.
 GUIDE_SKILLROWS_LABEL = F1-F9 / 1-9 / Q-O / A-L
-GUIDE_SKILLROWS = Los nueve botones alrededor del de ataque usan los atajos de la fila elegida. La skill sale al apoyar el dedo y se repite mientras lo mantengas. Las de ataque van a lo marcado (sin marca, al monstruo más cercano; en PvP y WoE eliges tú). Las de apoyo van al aliado marcado o a ti. Las de suelo: con un toque eliges el lugar; si mantienes el botón, caen sobre el enemigo marcado.
+GUIDE_SKILLROWS = Los nueve botones alrededor del de ataque usan los atajos de la fila elegida y muestran su ícono, cuántos items quedan y el cooldown. La skill sale al apoyar el dedo y se repite mientras lo mantengas. Las de ataque van a lo marcado (sin marca, al monstruo más cercano; en PvP y WoE eliges tú). Las de apoyo van al aliado marcado o a ti. Las de suelo: con un toque eliges el lugar; si mantienes el botón, caen sobre el enemigo marcado.
 
 // --- Botones (texto al mantener presionado y descripción en la guía) ---
 TIP_toggleUIButton = Mostrar / ocultar los controles
@@ -38,8 +38,8 @@ DESC_pickupButton = Camina hasta el item más cercano en el suelo y lo recoge. M
 TIP_talktonpcButton = Hablar con el NPC más cercano
 DESC_talktonpcButton = Habla con el NPC más cercano que esté a 3 celdas o menos.
 
-TIP_f10Button = Tamaño del chat (F10)
-DESC_f10Button = Cambia el tamaño de la ventana de chat, igual que F10 en el teclado.
+TIP_f10Button = Abrir el chat / cambiar su tamaño
+DESC_f10Button = El chat empieza plegado, con los últimos mensajes. Este botón lo abre y después cambia su tamaño. También se abre con Chat, con ✎ para escribir de inmediato, y se pliega con ▼.
 
 TIP_f12Button = Tamaño de la barra de skills (F12)
 DESC_f12Button = Cambia el tamaño de la barra de skills, igual que F12 en el teclado.
@@ -65,5 +65,9 @@ PICKER_REMOVE_TITLE = Toca lo que quieras quitar
 PICKER_REMOVE = Quitar
 PICKER_INFO = Descripción
 PICKER_EMPTY = Casilla vacía. Abre tus skills o tu inventario, mantén el dedo sobre el ícono, suelta y elige dónde ponerlo.
+PICKER_POTION = Elige la poción para este botón
+PICKER_NO_POTIONS = No tienes pociones en el inventario.
+GUIDE_POTIONS_LABEL = Botones de pociones
+GUIDE_POTIONS = Son los dos botones de borde rojo. Toca uno vacío para elegir la poción; luego un toque toma una y mantenerlo sigue tomando. Para cambiarla, mantén el dedo sobre la poción nueva en tu inventario, suelta y elige una de las casillas 🧪. Se guardan en este celular, por personaje.
 GUIDE_ASSIGN_LABEL = Poner skills e items en los botones
 GUIDE_ASSIGN = Abre la ventana de skills o el inventario, mantén el dedo sobre el ícono y suelta: se abre un cuadro para elegir el botón. Para mover o quitar algo, haz lo mismo sobre la barra de arriba. También puedes arrastrarlo.

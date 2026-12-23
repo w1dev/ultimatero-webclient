@@ -323,6 +323,22 @@ ShortCut.getSlotView = function getSlotView(index) {
 };
 
 /**
+ * UltimateRO: cooldown que corre en una casilla
+ *
+ * @returns {{ left: number, total: number }|null} en ms
+ */
+ShortCut.getSlotDelay = function getSlotDelay(index) {
+	const slot = _list[index];
+	const left = slot && slot.Delay ? slot.Delay - Renderer.tick : 0;
+	return left > 0 ? { left, total: slot.DelayTotal } : null;
+};
+
+/**
+ * UltimateRO: aviso de que empezo un cooldown (lo usa MobileUI)
+ */
+ShortCut.onSlotDelay = function onSlotDelay() {};
+
+/**
  * UltimateRO: poner algo en una casilla sin arrastrar. Si viene de otra casilla, las dos se intercambian.
  *
  * @param {number} index
@@ -793,6 +809,8 @@ function setDelayOnIndex(index, delay) {
 	}
 
 	_list[index].Delay = Renderer.tick + delay;
+	_list[index].DelayTotal = delay; // UltimateRO
+	ShortCut.onSlotDelay();
 	const root = ShortCut.getRoot();
 	const ui = root.querySelector(`.container[data-index="${index}"]`);
 	if (!ui) return;

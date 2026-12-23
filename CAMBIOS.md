@@ -24,6 +24,7 @@ Cambios de UltimateRO (fecha y resumen):
 - 2026-12-22: iconos de estado bajo el nombre y Cash Shop y ruleta bajo la barra de skills, en celular
 - 2026-12-22: los comandos aceptan la mayuscula y el espacio que pone el teclado del celular
 - 2026-12-23: controles del celular rehechos
+- 2026-12-23: botones con icono y cooldown, pociones y chat plegado en celular
 
 Archivos modificados o nuevos:
 
@@ -58,6 +59,7 @@ Archivos modificados o nuevos:
 - `src/UI/Components/CharSelect/CharSelectCommon.js`
 - `src/UI/Components/CharSelect/CharSelectV4/CharSelectV4.css`
 - `src/UI/Components/ChatBox/ChatBox.css`
+- `src/UI/Components/ChatBox/ChatBox.html`
 - `src/UI/Components/ChatBox/ChatBox.js`
 - `src/UI/Components/ContextMenu/ContextMenu.css`
 - `src/UI/Components/ContextMenu/ContextMenu.js`

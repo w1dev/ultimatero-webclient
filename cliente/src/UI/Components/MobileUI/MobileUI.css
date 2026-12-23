@@ -746,6 +746,10 @@
 		0 0 3px black,
 		0 0 3px black;
 }
+/* Con las pociones son cinco filas */
+#MobileUI .withPotions .pickerSlot {
+	height: clamp(36px, calc((100vh - 84px) / 5), 60px);
+}
 #MobileUI .pickerSlot.current {
 	border: 2px solid #ffd97a;
 }
@@ -785,7 +789,84 @@
 #MobileUI .joystick-container.inUse {
 	opacity: 1;
 }
+/* Botones con icono: la tecla arriba, la cantidad abajo y el cooldown como un reloj que se va abriendo */
+#MobileUI .FButton,
+#MobileUI .potButton {
+	position: absolute;
+	width: 11vmin;
+	height: 11vmin;
+	padding: 0;
+	background: rgba(20, 20, 20, 0.35);
+	border: 1px solid rgba(255, 255, 255, 0.5);
+	border-radius: 50%;
+	color: white;
+	font-weight: bold;
+	text-shadow:
+		0 0 3px black,
+		0 0 3px black;
+}
+#MobileUI .potButton {
+	border-color: rgba(255, 138, 128, 0.85);
+}
+#MobileUI .FButton.filled,
+#MobileUI .potButton.filled {
+	background: rgba(20, 20, 20, 0.6);
+}
+#MobileUI .FButton span,
+#MobileUI .potButton span {
+	position: absolute;
+	pointer-events: none;
+}
+#MobileUI #buttonContainer .icon {
+	inset: 17%;
+	background: no-repeat center / contain;
+	image-rendering: pixelated;
+}
+#MobileUI #buttonContainer .cooldown {
+	display: none;
+	inset: 0;
+	border-radius: 50%;
+}
+#MobileUI #buttonContainer .cooling .cooldown {
+	display: block;
+}
+#MobileUI #buttonContainer .key {
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 15px;
+	opacity: 0.85;
+}
+#MobileUI #buttonContainer .filled .key {
+	inset: -3px auto auto 0;
+	font-size: 10px;
+	opacity: 1;
+}
+#MobileUI #buttonContainer .potButton.filled .key {
+	display: none;
+}
+#MobileUI #buttonContainer .amount {
+	right: 0;
+	bottom: -2px;
+	font-size: 11px;
+}
+#MobileUI #buttonContainer .seconds {
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 17px;
+}
+#MobileUI #buttonContainer .potButton.out .icon {
+	filter: grayscale(1);
+	opacity: 0.45;
+}
+#MobileUI #buttonContainer .potButton.out .amount {
+	color: #ff8a80;
+}
 #MobileUI .FButton.pressed,
+#MobileUI .potButton.pressed,
 #MobileUI .pickupButton.pressed {
 	background: rgba(144, 238, 144, 0.8);
 	border: 2px solid rgba(144, 238, 144, 0.9);
@@ -822,13 +903,9 @@
 }
 
 @media (pointer: coarse) {
-	#MobileUI .secondary,
-	#MobileUI .FButton {
+	#MobileUI .secondary {
 		width: calc(7.5 * var(--ur-u));
 		height: calc(7.5 * var(--ur-u));
-	}
-	#MobileUI .FButton {
-		font-size: calc(3.75 * var(--ur-u));
 	}
 	#MobileUI .buttons {
 		font-size: calc(4 * var(--ur-u));
@@ -836,8 +913,8 @@
 	#MobileUI .pickupButton,
 	#MobileUI .talktonpcButton,
 	#MobileUI .switchshorcutButton {
-		width: calc(10 * var(--ur-u));
-		height: calc(10 * var(--ur-u));
+		width: calc(10.5 * var(--ur-u));
+		height: calc(10.5 * var(--ur-u));
 		font-size: calc(6.25 * var(--ur-u));
 	}
 	#MobileUI .atkButton {
@@ -845,11 +922,117 @@
 		height: calc(17.5 * var(--ur-u));
 		font-size: calc(7 * var(--ur-u));
 	}
+	/*
+	 * Dos arcos alrededor del boton de ataque, al alcance del pulgar. --x y --y son el centro de cada boton, desde la
+	 * esquina de abajo a la derecha y en unidades --ur-u. Las cuatro filas de atajos comparten los mismos lugares.
+	 */
 	#MobileUI #buttonContainer {
 		right: var(--ur-pad-right);
-		bottom: calc(9.5 * var(--ur-u));
-		width: calc(37.5 * var(--ur-u));
-		height: calc(37.5 * var(--ur-u));
+		bottom: 0;
+		width: 0;
+		height: 0;
+	}
+	#MobileUI #buttonContainer button {
+		box-sizing: border-box;
+		margin: 0;
+		padding: 0;
+		top: auto;
+		left: auto;
+		right: calc(var(--x) * var(--ur-u));
+		bottom: calc(var(--y) * var(--ur-u));
+		transform: translate(50%, 50%);
+	}
+	#MobileUI .FButton,
+	#MobileUI .potButton {
+		width: calc(11.5 * var(--ur-u));
+		height: calc(11.5 * var(--ur-u));
+	}
+	#MobileUI #f1Button,
+	#MobileUI #n1Button,
+	#MobileUI #qButton,
+	#MobileUI #aButton {
+		--x: 36.5;
+		--y: 10;
+	}
+	#MobileUI #f2Button,
+	#MobileUI #n2Button,
+	#MobileUI #wButton,
+	#MobileUI #sButton {
+		--x: 31.96;
+		--y: 20.96;
+	}
+	#MobileUI #f3Button,
+	#MobileUI #n3Button,
+	#MobileUI #eButton,
+	#MobileUI #dButton {
+		--x: 21;
+		--y: 25.5;
+	}
+	#MobileUI #f4Button,
+	#MobileUI #n4Button,
+	#MobileUI #rButton,
+	#MobileUI #fButton {
+		--x: 48.79;
+		--y: 6.59;
+	}
+	#MobileUI #f5Button,
+	#MobileUI #n5Button,
+	#MobileUI #tButton,
+	#MobileUI #gButton {
+		--x: 47.74;
+		--y: 18.3;
+	}
+	#MobileUI #f6Button,
+	#MobileUI #n6Button,
+	#MobileUI #yButton,
+	#MobileUI #hButton {
+		--x: 41.97;
+		--y: 28.55;
+	}
+	#MobileUI #f7Button,
+	#MobileUI #n7Button,
+	#MobileUI #uButton,
+	#MobileUI #jButton {
+		--x: 32.5;
+		--y: 35.53;
+	}
+	#MobileUI #f8Button,
+	#MobileUI #n8Button,
+	#MobileUI #iButton,
+	#MobileUI #kButton {
+		--x: 21;
+		--y: 38;
+	}
+	#MobileUI #f9Button,
+	#MobileUI #n9Button,
+	#MobileUI #oButton,
+	#MobileUI #lButton {
+		--x: 7.5;
+		--y: 40.3;
+	}
+	#MobileUI #p1Button {
+		--x: 55;
+		--y: 29.5;
+	}
+	#MobileUI #p2Button {
+		--x: 46.5;
+		--y: 40.6;
+	}
+	#MobileUI #attackButton {
+		--x: 21;
+		--y: 10;
+	}
+	#MobileUI #pickupButton {
+		--x: 5.5;
+		--y: 6.25;
+	}
+	#MobileUI #talktonpcButton {
+		--x: 5.5;
+		--y: 17.5;
+	}
+	#MobileUI #switchshorcutButton {
+		--x: 5.5;
+		--y: 28.75;
 	}
 	#MobileUI .joystick-container {
 		left: var(--ur-joy-left);

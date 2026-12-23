@@ -79,7 +79,8 @@ const _preferences = Preferences.get(
 		height: window.innerHeight,
 		show: false,
 		guideNeverShow: false,
-		tapOnlyMarks: false // UltimateRO
+		tapOnlyMarks: false, // UltimateRO
+		potions: {} // UltimateRO: por personaje, { GID: [item, item] }
 	},
 	1.0
 );
@@ -110,7 +111,8 @@ const GUIDE_SECTIONS = [
 		entries: [
 			{ icon: 'F1', label: 'GUIDE_SKILLROWS_LABEL', desc: 'GUIDE_SKILLROWS' },
 			{ button: '#switchshorcutButton', key: 'switchshorcutButton' },
-			{ icon: '➕', label: 'GUIDE_ASSIGN_LABEL', desc: 'GUIDE_ASSIGN' } // UltimateRO
+			{ icon: '➕', label: 'GUIDE_ASSIGN_LABEL', desc: 'GUIDE_ASSIGN' }, // UltimateRO
+			{ icon: '🧪', label: 'GUIDE_POTIONS_LABEL', desc: 'GUIDE_POTIONS' } // UltimateRO
 		]
 	},
 	{
@@ -637,6 +639,7 @@ const PICKER_SOURCES = ['SkillList', 'SkillListMH', 'Guild', 'Inventory', 'Short
 const _pickerKeys = []; // { label, keyCode }, en el orden de los botones
 let _picked = null;
 let _removing = false;
+let _potionPick = -1; // boton de pocion que se esta llenando
 
 function openPicker(payload) {
 	if (!TouchTarget.enabled() || !PICKER_SOURCES.includes(payload.from) || MobileUI._host.style.display === 'none') {
@@ -644,6 +647,7 @@ function openPicker(payload) {
 	}
 
 	_picked = payload;
+	_potionPick = -1;
 	_removing = false;
 	MobileUI.getRoot().querySelector('#slotPicker').classList.remove('disabled');
 	drawPicker();
@@ -652,12 +656,17 @@ function openPicker(payload) {
 
 function closePicker() {
 	_picked = null;
+	_potionPick = -1;
 	MobileUI.getRoot().querySelector('#slotPicker').classList.add('disabled');
 }
 
 function pickedId() {
 	const { from, data } = _picked;
 	return from === 'ShortCut' ? data.ID : _picked.type === 'skill' ? data.SKID : data.ITID;
+}
+
+function pickedItem() {
+	return _picked && _picked.type === 'item' ? Inventory.getItemById(pickedId()) : null;
 }
 
 function pickedName() {
@@ -673,6 +682,8 @@ function drawPicker() {
 	const root = MobileUI.getRoot();
 	const slots = root.querySelector('#pickerSlots');
 
+	root.querySelector('#pickerInfo').hidden = false;
+	root.querySelector('#pickerRemove').hidden = false;
 	root.querySelector('#pickerTitle').textContent = _removing
 		? getText('PICKER_REMOVE_TITLE')
 		: getText('PICKER_TITLE', pickedName());
@@ -703,6 +714,72 @@ function drawPicker() {
 		}
 		slots.appendChild(button);
 	});
+
+	const withPotions = isPotion(pickedItem());
+	slots.classList.toggle('withPotions', withPotions);
+	if (withPotions) {
+		[0, 1].forEach(which => {
+			const item = potionItem(which);
+			const button = itemButton(item);
+			button.dataset.potion = which;
+			button.classList.toggle('empty', !item);
+			button.firstChild.textContent = '🧪';
+			slots.appendChild(button);
+		});
+	}
+}
+
+/**
+ * Casilla del cuadro con un item del inventario
+ */
+function itemButton(item) {
+	const button = document.createElement('button');
+	button.className = 'pickerSlot';
+	button.appendChild(document.createElement('span'));
+	if (item) {
+		const amount = document.createElement('span');
+		amount.className = 'amount';
+		amount.textContent = item.count;
+		button.appendChild(amount);
+		loadItemIcon(item.ITID, url => {
+			button.style.backgroundImage = `url(${url})`;
+		});
+	}
+	return button;
+}
+
+/**
+ * Tocar un boton de pocion vacio (o que se acabo) muestra las que hay en el inventario
+ */
+const C_MAX_POTIONS = 27; // tres filas del cuadro
+
+function openPotionPicker(which) {
+	const root = MobileUI.getRoot();
+	const items = Inventory.list
+		.filter(isPotion)
+		.sort((a, b) => b.count - a.count)
+		.slice(0, C_MAX_POTIONS);
+
+	if (!items.length) {
+		flashTip(root.querySelector(`#p${which + 1}Button`), getText('PICKER_NO_POTIONS'));
+		return;
+	}
+
+	const slots = root.querySelector('#pickerSlots');
+	_picked = null;
+	_removing = false;
+	_potionPick = which;
+	root.querySelector('#pickerTitle').textContent = getText('PICKER_POTION');
+	root.querySelector('#pickerInfo').hidden = true;
+	root.querySelector('#pickerRemove').hidden = true;
+	slots.classList.remove('removing', 'withPotions');
+	slots.textContent = '';
+	items.forEach(item => {
+		const button = itemButton(item);
+		button.dataset.item = item.ITID;
+		slots.appendChild(button);
+	});
+	root.querySelector('#slotPicker').classList.remove('disabled');
 }
 
 function onPickSlot(index) {
@@ -743,7 +820,12 @@ function setupPicker(root) {
 	});
 	picker.addEventListener('click', event => {
 		const slot = event.target.closest('.pickerSlot');
-		if (slot) {
+		if (slot && slot.dataset.item) {
+			setPotion(_potionPick, parseInt(slot.dataset.item, 10));
+			closePicker();
+		} else if (slot && slot.dataset.potion) {
+			onPickPotion(parseInt(slot.dataset.potion, 10));
+		} else if (slot) {
 			onPickSlot(parseInt(slot.dataset.slot, 10));
 		} else if (event.target.closest('#pickerRemove')) {
 			_removing = !_removing;
@@ -762,13 +844,179 @@ function setupPicker(root) {
  */
 let _emptyTipTimer = null;
 
+function flashTip(button, text) {
+	showTip(button, text);
+	clearTimeout(_emptyTipTimer);
+	_emptyTipTimer = setTimeout(hideTip, 3500);
+}
+
 function pressSlot(button, keyCode) {
 	if (!slotOf(keyCode)) {
-		showTip(button, getText('PICKER_EMPTY'));
-		clearTimeout(_emptyTipTimer);
-		_emptyTipTimer = setTimeout(hideTip, 3500);
+		flashTip(button, getText('PICKER_EMPTY'));
 	}
 	skillKeyPress(keyCode);
+}
+
+/**
+ * UltimateRO: botones de pociones. Se guardan en el celular y por personaje, no en la barra del servidor: las dos
+ * casillas que le quedan (36 y 37) son la rueda y el clic derecho del mouse en el PC, y alla se tomarian solas.
+ */
+function isPotion(item) {
+	return !!item && item.type === ItemType.HEALING;
+}
+
+function potionIds() {
+	return (_preferences.potions && _preferences.potions[Session.GID]) || [0, 0];
+}
+
+function potionItem(which) {
+	const id = potionIds()[which];
+	return id ? Inventory.getItemById(id) : null;
+}
+
+function setPotion(which, id) {
+	const ids = [...potionIds()];
+	// La misma en los dos botones no sirve: se cambian de lugar
+	if (id && ids[1 - which] === id) {
+		ids[1 - which] = ids[which];
+	}
+	ids[which] = id;
+	_preferences.potions = { ..._preferences.potions, [Session.GID]: ids };
+	_preferences.save();
+	drawButtons();
+}
+
+function onPickPotion(which) {
+	if (_removing) {
+		setPotion(which, 0);
+		drawPicker();
+		return;
+	}
+	setPotion(which, pickedId());
+	closePicker();
+}
+
+function pressPotion(which) {
+	const item = potionItem(which);
+	if (item && item.count > 0) {
+		Inventory.useItem(item);
+	} else {
+		openPotionPicker(which);
+	}
+}
+
+/**
+ * @returns {boolean} seguir repitiendo; al acabarse no se abre el cuadro con el dedo encima
+ */
+function repeatPotion(which) {
+	const item = potionItem(which);
+	if (!item || !(item.count > 0) || _potionPick >= 0) {
+		return false;
+	}
+	Inventory.useItem(item);
+	return true;
+}
+
+function loadItemIcon(id, callback) {
+	Client.loadFile(`${DB.INTERFACE_PATH}item/${DB.getItemInfo(id).identifiedResourceName}.bmp`, callback);
+}
+
+/**
+ * UltimateRO: los botones muestran el icono, la cantidad y el cooldown de su casilla
+ */
+const C_COOLDOWN_FRAME = 66; // 15 por segundo bastan y no cargan a un celular lento
+const C_COOLDOWN_MIN = 250; // un delay mas corto que esto seria solo un parpadeo
+const _skillButtons = []; // { el, keyCode }
+let _cooldownTimer = null;
+
+function setupIconButton(button, label) {
+	button.textContent = '';
+	['icon', 'cooldown', 'key', 'amount', 'seconds'].forEach(name => {
+		const part = document.createElement('span');
+		part.className = name;
+		button.appendChild(part);
+	});
+	button.querySelector('.key').textContent = label;
+}
+
+function drawIconButton(button, image, amount) {
+	const icon = button.querySelector('.icon');
+	const count = button.querySelector('.amount');
+	button.classList.toggle('filled', !!image);
+	if (icon.style.backgroundImage !== image) {
+		icon.style.backgroundImage = image;
+	}
+	if (count.textContent !== amount) {
+		count.textContent = amount;
+	}
+}
+
+function drawButtons() {
+	_skillButtons.forEach(({ el, keyCode }) => {
+		if (el.classList.contains('disabled')) {
+			return;
+		}
+		const slot = slotOf(keyCode);
+		const view = slot && ShortCut.getSlotView(slotIndexOf(keyCode));
+		// El nivel de la skill ya se ve en la barra; aqui solo importa cuantos items quedan
+		drawIconButton(el, view ? view.image : '', view && !slot.isSkill ? view.amount : '');
+	});
+
+	[0, 1].forEach(which => {
+		const button = MobileUI.getRoot().querySelector(`#p${which + 1}Button`);
+		const id = potionIds()[which];
+		const item = potionItem(which);
+		const count = item ? item.count : 0;
+
+		button.classList.toggle('out', !!id && !count);
+		if (button.dataset.item !== String(id)) {
+			button.dataset.item = id;
+			drawIconButton(button, '', '');
+			if (id) {
+				loadItemIcon(id, url => {
+					if (button.dataset.item === String(id)) {
+						button.querySelector('.icon').style.backgroundImage = `url(${url})`;
+						button.classList.add('filled');
+					}
+				});
+			}
+		}
+		button.querySelector('.amount').textContent = id ? count : '';
+	});
+}
+
+function drawCooldowns() {
+	let running = false;
+	_cooldownTimer = null;
+
+	_skillButtons.forEach(({ el, keyCode }) => {
+		const delay = el.classList.contains('disabled') ? null : ShortCut.getSlotDelay(slotIndexOf(keyCode));
+		const shown = !!delay && delay.total >= C_COOLDOWN_MIN;
+
+		running = running || !!delay;
+		if (!shown) {
+			if (el.classList.contains('cooling')) {
+				el.classList.remove('cooling');
+				el.querySelector('.seconds').textContent = '';
+			}
+			return;
+		}
+		const angle = Math.round((1 - delay.left / delay.total) * 360);
+		el.classList.add('cooling');
+		el.querySelector('.cooldown').style.background =
+			`conic-gradient(transparent ${angle}deg, rgba(0, 0, 0, 0.72) ${angle}deg)`;
+		el.querySelector('.seconds').textContent = delay.left >= 1000 ? Math.ceil(delay.left / 1000) : '';
+	});
+
+	if (running && MobileUI._host.isConnected) {
+		_cooldownTimer = setTimeout(drawCooldowns, C_COOLDOWN_FRAME);
+	}
+}
+
+function startCooldowns() {
+	if (_cooldownTimer === null && showButtons) {
+		drawCooldowns();
+	}
 }
 
 /**
@@ -891,15 +1139,32 @@ MobileUI.init = function init() {
 	];
 
 	[...fKeyMap, ...nKeyMap, ...letterKeyMap].forEach(([selector, keyCode]) => {
-		_pickerKeys.push({ label: root.querySelector(selector).textContent.trim(), keyCode }); // UltimateRO
 		// UltimateRO
+		const button = root.querySelector(selector);
+		const label = button.textContent.trim();
+		_pickerKeys.push({ label, keyCode });
+		_skillButtons.push({ el: button, keyCode });
+		setupIconButton(button, label);
 		bindPress(
 			root,
 			selector,
-			() => pressSlot(root.querySelector(selector), keyCode),
+			() => pressSlot(button, keyCode),
 			() => repeatSlot(keyCode)
 		);
 	});
+
+	// UltimateRO
+	[0, 1].forEach(which => {
+		const selector = `#p${which + 1}Button`;
+		setupIconButton(root.querySelector(selector), '🧪');
+		bindPress(
+			root,
+			selector,
+			() => pressPotion(which),
+			() => repeatPotion(which)
+		);
+	});
+	ShortCut.onSlotDelay = startCooldowns;
 
 	bindButton(root, '#f10Button', e => {
 		logKeyPress(121);
@@ -1041,13 +1306,14 @@ function keyPress(k) {
  * ese control se oculta; al cerrarla o moverla, vuelve.
  */
 const COVER_IGNORE =
-	/^(MobileUI|Joystick|ChatBox$|MiniMap|ShortCut$|QuickSlot|StatusIcons|CashShopIcon|QuestWindow|FPS|Announce|MapName|EntitySignboard|EntityRoom|ChatRoomCreate$|AchievementTracing|NavigationRoadIcon|PvPCount|PvPTimer|PCGoldTimer|SkillDelayInfo|ItemObtain)/;
+	/^(MobileUI|Joystick|MiniMap|ShortCut$|QuickSlot|StatusIcons|CashShopIcon|QuestWindow|FPS|Announce|MapName|EntitySignboard|EntityRoom|ChatRoomCreate$|AchievementTracing|NavigationRoadIcon|PvPCount|PvPTimer|PCGoldTimer|SkillDelayInfo|ItemObtain)/;
 let _coverTimer = null;
 let _autoShown = false;
 let _fingerDown = false;
 
 function updateCoveredControls() {
 	updateTargetChip();
+	drawButtons();
 
 	// Con el teclado abierto la ventana esta corrida a proposito (TouchKeyboard.js)
 	if (isKeyboardOpen()) {
@@ -1060,6 +1326,14 @@ function updateCoveredControls() {
 			const menu = el.shadowRoot.querySelector('.buttons');
 			if (menu && menu.offsetHeight) {
 				windows.push(menu.getBoundingClientRect());
+			}
+			continue;
+		}
+		if (el.id === 'ChatBox' && el.shadowRoot) {
+			// El chat plegado no estorba; abierto, en los celulares angostos queda sobre las pociones
+			const chat = el.shadowRoot.querySelector('#chatbox');
+			if (!chat.classList.contains('folded')) {
+				windows.push(chat.getBoundingClientRect());
 			}
 			continue;
 		}
@@ -1179,7 +1453,9 @@ function toggleButtons() {
 			'#attackButton',
 			'#pickupButton',
 			'#talktonpcButton',
-			'#switchshorcutButton'
+			'#switchshorcutButton',
+			'#p1Button',
+			'#p2Button'
 		].forEach(sel => {
 			const el = root.querySelector(sel);
 			if (el) {
@@ -1235,7 +1511,9 @@ function toggleButtons() {
 			'#attackButton',
 			'#pickupButton',
 			'#talktonpcButton',
-			'#switchshorcutButton'
+			'#switchshorcutButton',
+			'#p1Button',
+			'#p2Button'
 		].forEach(sel => {
 			const el = root.querySelector(sel);
 			if (el) {
@@ -1253,6 +1531,9 @@ function toggleButtons() {
 		showButtons = true;
 
 		// UltimateRO
+		switchSkillButtons.currentSetIndex = 0;
+		drawButtons();
+		startCooldowns();
 		if (_preferences.tapOnlyMarks && !Session.TouchTargeting) {
 			toggleTouchTargeting();
 		}
@@ -1312,6 +1593,8 @@ function switchSkillButtons() {
 	});
 
 	switchSkillButtons.currentSetIndex = nextSetIndex;
+	drawButtons(); // UltimateRO
+	startCooldowns();
 }
 
 /**

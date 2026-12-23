@@ -208,7 +208,7 @@ ui-button {
 	:root {
 		--ur-u: clamp(4px, 1vmin, 5px);
 		--ur-joy-left: 10vw;
-		--ur-pad-right: max(10vw, 80px);
+		--ur-pad-right: 44px;
 		--ur-map: 1;
 		/* Alto de la barra de skills: filas abiertas (ShortCut.js las cuenta) por su escala */
 		--ur-filas: 1;
@@ -224,7 +224,6 @@ ui-button {
 @media (pointer: coarse) and (max-width: 640px) {
 	:root {
 		--ur-joy-left: 44px;
-		--ur-pad-right: 76px;
 		--ur-barra: 0.8;
 	}
 }
