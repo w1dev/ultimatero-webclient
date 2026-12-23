@@ -29,6 +29,7 @@ import ShortCutControls from 'Preferences/ShortCutControls.js';
 import KEYS from 'Controls/KeyEventHandler.js';
 import Configs from 'Core/Configs.js';
 import { isTouchScreen } from 'Utils/TouchScreen.js'; // UltimateRO
+import { attachTouchDrag } from 'UI/TouchDrag.js'; // UltimateRO
 import PACKETVER from 'Network/PacketVerManager.js';
 import SkillWindow from 'UI/Components/SkillList/SkillList.js';
 import htmlText from './ShortCut.html?raw';
@@ -124,6 +125,24 @@ ShortCut.init = function init() {
 		const icon = e.target.closest('.icon');
 		if (icon) {
 			onDragEnd(icon);
+		}
+	});
+	// UltimateRO: en celular, mantener un icono de la barra para moverlo o quitarlo
+	attachTouchDrag(container, {
+		itemSelector: '.icon',
+		getPayload: icon => {
+			const index = parseInt(icon.parentNode.getAttribute('data-index'), 10);
+			const element = _list[index];
+			return element && element.ID
+				? { type: element.isSkill ? 'skill' : 'item', from: 'ShortCut', index, data: { ...element } }
+				: null;
+		},
+		createGhost: icon => {
+			const ghost = document.createElement('div');
+			ghost.style.width = '24px';
+			ghost.style.height = '24px';
+			ghost.style.backgroundImage = icon.querySelector('.img').style.backgroundImage;
+			return ghost;
 		}
 	});
 	container.addEventListener('dblclick', e => {
@@ -282,6 +301,58 @@ function getSkillOwner(id) {
 ShortCut.useSkill = function useSkill(id, level) {
 	getSkillOwner(id).useSkillID(id, level);
 };
+
+/**
+ * UltimateRO: lo que hay en una casilla ({ isSkill, ID, count }), para los botones del celular
+ */
+ShortCut.getSlot = function getSlot(index) {
+	return _list[index] || null;
+};
+
+/**
+ * UltimateRO: icono y texto de una casilla tal como se ven en la barra
+ *
+ * @returns {{ image: string, amount: string }|null} null: vacia
+ */
+ShortCut.getSlotView = function getSlotView(index) {
+	const container = ShortCut.getRoot().querySelector(`.container[data-index="${index}"]`);
+	const image = container && container.querySelector('.img');
+	return image
+		? { image: image.style.backgroundImage, amount: container.querySelector('.amount').textContent }
+		: null;
+};
+
+/**
+ * UltimateRO: poner algo en una casilla sin arrastrar. Si viene de otra casilla, las dos se intercambian.
+ *
+ * @param {number} index
+ * @param {object} data lo mismo que se arrastra: { type, from, data, index }
+ */
+ShortCut.assign = function assign(index, data) {
+	if (data.from !== 'ShortCut') {
+		dropElement(index, data);
+		return;
+	}
+	if (data.index === index) {
+		return;
+	}
+	const moved = { ..._list[data.index] };
+	const replaced = { ..._list[index] };
+	setSlot(index, moved);
+	setSlot(data.index, replaced);
+};
+
+ShortCut.clearSlot = function clearSlot(index) {
+	setSlot(index, {});
+};
+
+function setSlot(index, { isSkill = 0, ID = 0, count = 0 }) {
+	ShortCut.addElement(index, isSkill, ID, count);
+	if (!ID) {
+		_list[index].count = 0;
+	}
+	ShortCut.onChange(index, isSkill, ID, count);
+}
 
 ShortCut.getSkillById = function getSkillById(id) {
 	return getSkillOwner(id).getSkillById(id);
@@ -862,19 +933,27 @@ ShortCut.removeElement = function removeElement(isSkill, ID, row, amount) {
  * and skill window to save to shortcut ?
  */
 function onDrop(event, target) {
-	let data, element;
+	let data;
 	const index = parseInt(target.getAttribute('data-index'), 10);
-	const row = Math.floor(index / 9);
 
 	event.stopImmediatePropagation();
 	event.preventDefault();
 
 	try {
 		data = JSON.parse(event.dataTransfer.getData('Text'));
-		element = data.data;
 	} catch (_e) {
 		return;
 	}
+
+	dropElement(index, data);
+}
+
+/**
+ * Put what was dropped in a slot
+ */
+function dropElement(index, data) {
+	const element = data.data;
+	const row = Math.floor(index / 9);
 
 	// Do not process others things than item and skill
 	if (data.type !== 'item' && data.type !== 'skill') {

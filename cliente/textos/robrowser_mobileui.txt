@@ -2,7 +2,7 @@
 
 // --- Guia ---
 GUIDE_TITLE = Guía de controles táctiles
-GUIDE_INTRO = ¡Bienvenido a UltimateRO en el celular! Toca un botón para usarlo, o mantenlo presionado un segundo para ver qué hace. Esta guía explica cada botón. Para invitar, comerciar o chatear con otro jugador, mantén el dedo sobre su personaje.
+GUIDE_INTRO = ¡Bienvenido a UltimateRO en el celular! Toca un monstruo o jugador para marcarlo: tus skills salen directo hacia él. Arriba ves a quién tienes marcado; toca su nombre para quitarlo. Para invitar, comerciar o chatear con otro jugador, mantén el dedo sobre su personaje.
 GUIDE_COMMAND = Puedes volver a abrir esta guía cuando quieras escribiendo /mobileguide en el chat.
 GUIDE_NEVER_SHOW = No volver a mostrar
 GUIDE_CLOSE = Cerrar
@@ -12,9 +12,9 @@ GUIDE_SECTION_ACTIONS = Acciones
 GUIDE_SECTION_LEFT = Barra izquierda
 GUIDE_SECTION_RIGHT = Barra derecha
 GUIDE_JOYSTICK_LABEL = Joystick
-GUIDE_JOYSTICK = Arrastra el joystick de la esquina inferior izquierda para caminar. Tu personaje sigue caminando en esa dirección mientras lo mantengas.
+GUIDE_JOYSTICK = Apoya el pulgar en la zona de abajo a la izquierda y arrástralo: el joystick aparece donde pusiste el dedo. Puedes caminar y usar skills a la vez. Un toque corto en esa zona cuenta como un toque normal en el mapa.
 GUIDE_SKILLROWS_LABEL = F1-F9 / 1-9 / Q-O / A-L
-GUIDE_SKILLROWS = Los nueve botones alrededor del botón de ataque usan los atajos de la fila elegida de la barra de skills. Usa el botón de cambio para pasar de una fila a otra.
+GUIDE_SKILLROWS = Los nueve botones alrededor del de ataque usan los atajos de la fila elegida. La skill sale al apoyar el dedo y se repite mientras lo mantengas. Las de ataque van a lo marcado (sin marca, al monstruo más cercano; en PvP y WoE eliges tú). Las de apoyo van al aliado marcado o a ti. Las de suelo: con un toque eliges el lugar; si mantienes el botón, caen sobre el enemigo marcado.
 
 // --- Botones (texto al mantener presionado y descripción en la guía) ---
 TIP_toggleUIButton = Mostrar / ocultar los controles
@@ -30,10 +30,10 @@ TIP_switchshorcutButton = Cambiar fila de atajos (F1-F9 / 1-9 / Q-O / A-L)
 DESC_switchshorcutButton = Pasa los nueve botones de skills por las cuatro filas de atajos: F1-F9, 1-9, Q-O y A-L.
 
 TIP_attackButton = Atacar al objetivo
-DESC_attackButton = Ataca al objetivo seleccionado. Si no hay ninguno, elige y ataca al monstruo más cercano.
+DESC_attackButton = Ataca al objetivo marcado. Si no hay ninguno, marca y ataca al monstruo más cercano. Mantenlo presionado para seguir con el siguiente.
 
 TIP_pickupButton = Recoger el item más cercano
-DESC_pickupButton = Camina hasta el item más cercano en el suelo y lo recoge.
+DESC_pickupButton = Camina hasta el item más cercano en el suelo y lo recoge. Mantenlo presionado para recoger varios.
 
 TIP_talktonpcButton = Hablar con el NPC más cercano
 DESC_talktonpcButton = Habla con el NPC más cercano que esté a 3 celdas o menos.
@@ -50,11 +50,20 @@ DESC_insButton = Tu personaje se sienta o se pone de pie (como /sit).
 TIP_toggleStatusButton = Mostrar / ocultar estados
 DESC_toggleStatusButton = Muestra u oculta los íconos de estados (buffs) a la derecha de la pantalla.
 
-TIP_toggleTargetingButton = Modo selección
-DESC_toggleTargetingButton = Activa o desactiva el modo selección. Activado, al tocar un monstruo o jugador solo lo seleccionas en vez de atacarlo, y se habilitan los botones de seguir y de objetivo automático.
+TIP_toggleTargetingButton = Tocar solo marca, sin atacar
+DESC_toggleTargetingButton = Activado, al tocar un monstruo o jugador solo lo marcas, sin caminar a golpearlo: útil para magos y arqueros. También habilita los botones de seguir y de objetivo automático.
 
 TIP_toggleAutoFollowButton = Seguir al objetivo
-DESC_toggleAutoFollowButton = Tu personaje sigue al objetivo seleccionado hasta que lo desactives. Requiere el modo selección.
+DESC_toggleAutoFollowButton = Tu personaje sigue al objetivo marcado hasta que lo desactives o muevas el joystick. Requiere el modo de solo marcar.
 
 TIP_toggleAutoTargetButton = Objetivo automático
-DESC_toggleAutoTargetButton = Selecciona siempre al monstruo más cercano para que el botón de ataque tenga objetivo. Requiere el modo selección.
+DESC_toggleAutoTargetButton = Marca siempre al monstruo más cercano. No ataca solo. Requiere el modo de solo marcar.
+
+// --- Cuadro para elegir casilla ---
+PICKER_TITLE = ¿Dónde pones %s?
+PICKER_REMOVE_TITLE = Toca lo que quieras quitar
+PICKER_REMOVE = Quitar
+PICKER_INFO = Descripción
+PICKER_EMPTY = Casilla vacía. Abre tus skills o tu inventario, mantén el dedo sobre el ícono, suelta y elige dónde ponerlo.
+GUIDE_ASSIGN_LABEL = Poner skills e items en los botones
+GUIDE_ASSIGN = Abre la ventana de skills o el inventario, mantén el dedo sobre el ícono y suelta: se abre un cuadro para elegir el botón. Para mover o quitar algo, haz lo mismo sobre la barra de arriba. También puedes arrastrarlo.

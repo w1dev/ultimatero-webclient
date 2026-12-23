@@ -165,7 +165,7 @@ window.ROConfigLocal = {
 			desk.style.display = 'flex';
 			desk.innerHTML = '<div class="ur-box"><h1>Versión para celular</h1>' +
 				'<p>Esta versión web de UltimateRO es solo para celulares. En el PC juega con el launcher.</p>' +
-				'<a href="https://ultimate-ro.w1dev.cl/">Descargar el launcher</a><br>' + codigo + '</div>';
+				'<a href="https://ultimate-ro.cl/">Descargar el launcher</a><br>' + codigo + '</div>';
 			document.body.appendChild(desk);
 		}
 	}

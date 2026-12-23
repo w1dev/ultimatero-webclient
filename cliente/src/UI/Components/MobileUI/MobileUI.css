@@ -13,8 +13,7 @@
 	pointer-events: none;
 }
 
-#MobileUI button,
-#MobileUI .joystick-base {
+#MobileUI button {
 	pointer-events: auto;
 }
 
@@ -682,6 +681,146 @@
  * UltimateRO: distribucion para celular (medidas en Common.css). Los botones de mostrar controles y pantalla
  * completa van a la derecha de la barra del nombre (220px), o debajo si la pantalla es angosta.
  */
+#MobileUI .slotPicker {
+	position: fixed;
+	z-index: 1003;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	width: min(96vw, 620px);
+	background: rgba(20, 20, 20, 0.94);
+	border: 1px solid #c6c6c6;
+	border-radius: 8px;
+	color: white;
+	text-shadow: 1px 1px black;
+	pointer-events: auto;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+#MobileUI .slotPicker.disabled {
+	display: none;
+}
+#MobileUI .slotPicker .guideTitle {
+	font-size: 13px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+#MobileUI .slotPicker .guideHeader {
+	gap: 6px;
+	padding: 5px 6px;
+}
+#MobileUI .slotPicker .guideClose,
+#MobileUI .pickerAction {
+	flex: 0 0 auto;
+	height: 32px;
+	min-width: 36px;
+	padding: 0 9px;
+	background: rgba(193, 193, 193, 0.33);
+	border: 1px solid grey;
+	border-radius: 6px;
+	color: white;
+	font-size: 12px;
+	font-weight: bold;
+}
+#MobileUI #pickerRemove.on {
+	background: #c62828;
+	border-color: #ff8a80;
+}
+#MobileUI .pickerSlots {
+	display: grid;
+	grid-template-columns: repeat(9, 1fr);
+	gap: 4px;
+	padding: 6px;
+}
+#MobileUI .pickerSlot {
+	position: relative;
+	height: clamp(40px, calc((100vh - 84px) / 4), 60px);
+	padding: 0;
+	background: rgba(255, 255, 255, 0.12) no-repeat center;
+	background-size: 28px 28px;
+	border: 1px solid #777;
+	border-radius: 6px;
+	color: white;
+	font-weight: bold;
+	text-shadow:
+		0 0 3px black,
+		0 0 3px black;
+}
+#MobileUI .pickerSlot.current {
+	border: 2px solid #ffd97a;
+}
+#MobileUI .pickerSlots.removing .pickerSlot:not(.empty) {
+	border-color: #ff8a80;
+	background-color: rgba(198, 40, 40, 0.35);
+}
+#MobileUI .pickerSlots.removing .pickerSlot.empty {
+	opacity: 0.35;
+}
+#MobileUI .pickerSlot span {
+	position: absolute;
+	left: 3px;
+	top: 1px;
+	font-size: 11px;
+}
+#MobileUI .pickerSlot .amount {
+	left: auto;
+	top: auto;
+	right: 3px;
+	bottom: 1px;
+	font-size: 10px;
+}
+
+#MobileUI .joystick-base,
+#MobileUI .joystick-thumb {
+	pointer-events: none;
+}
+#MobileUI .joystick-base {
+	box-sizing: border-box;
+	background: rgba(0, 0, 0, 0.22);
+	border: 2px solid rgba(255, 255, 255, 0.7);
+}
+#MobileUI .joystick-container {
+	opacity: 0.6;
+}
+#MobileUI .joystick-container.inUse {
+	opacity: 1;
+}
+#MobileUI .FButton.pressed,
+#MobileUI .pickupButton.pressed {
+	background: rgba(144, 238, 144, 0.8);
+	border: 2px solid rgba(144, 238, 144, 0.9);
+}
+#MobileUI .atkButton.pressed {
+	background-color: #4caf50;
+	border: 2px solid #388e3c;
+}
+#MobileUI .targetChip {
+	position: absolute;
+	left: 306px;
+	top: 4px;
+	max-width: 92px;
+	height: 34px;
+	padding: 0 6px;
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	background: rgba(20, 20, 20, 0.65);
+	border: 1px solid #ffd97a;
+	border-radius: 6px;
+	color: white;
+	font-size: 12px;
+	text-shadow: 1px 1px black;
+}
+#MobileUI .targetChip span:first-child {
+	color: #ff8a80;
+	font-weight: bold;
+}
+#MobileUI #targetName {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 @media (pointer: coarse) {
 	#MobileUI .secondary,
 	#MobileUI .FButton {
@@ -769,5 +908,10 @@
 	#MobileUI #topBar {
 		left: 46px;
 		top: 76px;
+	}
+	#MobileUI .targetChip {
+		left: 86px;
+		top: 76px;
+		max-width: 130px;
 	}
 }

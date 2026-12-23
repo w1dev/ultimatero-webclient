@@ -32,6 +32,18 @@ import Camera from 'Renderer/Camera.js';
 import BattleMode from 'Controls/BattleMode.js';
 import ProcessCommand from 'Controls/ProcessCommand.js';
 import StatusIcons from 'UI/Components/StatusIcons/StatusIcons.js';
+import ShortCut from 'UI/Components/ShortCut/ShortCut.js'; // UltimateRO
+import Inventory from 'UI/Components/Inventory/Inventory.js'; // UltimateRO
+import SkillTargetSelection from 'UI/Components/SkillTargetSelection/SkillTargetSelection.js'; // UltimateRO
+import TouchTarget from 'Controls/TouchTarget.js'; // UltimateRO
+import Mouse from 'Controls/MouseEventHandler.js'; // UltimateRO
+import ItemType from 'DB/Items/ItemType.js'; // UltimateRO
+import SkillInfo from 'DB/Skills/SkillInfo.js'; // UltimateRO
+import DB from 'DB/DBManager.js'; // UltimateRO
+import SkillDescription from 'UI/Components/SkillDescription/SkillDescription.js'; // UltimateRO
+import ItemInfo from 'UI/Components/ItemInfo/ItemInfo.js'; // UltimateRO
+import { setHoldHandler } from 'UI/TouchDrag.js'; // UltimateRO
+import SkillId from 'DB/Skills/SkillConst.js'; // UltimateRO
 
 const vec2 = glMatrix.vec2;
 const mat2 = glMatrix.mat2;
@@ -44,6 +56,7 @@ const rotate = mat2.create();
 const targetPos = [0, 0];
 
 let movementTimer = null; // Timer for continuous joystick movement
+let lastMoveTick = 0; // UltimateRO
 
 /**
  * Create Component
@@ -65,7 +78,8 @@ const _preferences = Preferences.get(
 		width: window.innerWidth,
 		height: window.innerHeight,
 		show: false,
-		guideNeverShow: false
+		guideNeverShow: false,
+		tapOnlyMarks: false // UltimateRO
 	},
 	1.0
 );
@@ -95,7 +109,8 @@ const GUIDE_SECTIONS = [
 		title: 'GUIDE_SECTION_SKILLBAR',
 		entries: [
 			{ icon: 'F1', label: 'GUIDE_SKILLROWS_LABEL', desc: 'GUIDE_SKILLROWS' },
-			{ button: '#switchshorcutButton', key: 'switchshorcutButton' }
+			{ button: '#switchshorcutButton', key: 'switchshorcutButton' },
+			{ icon: '➕', label: 'GUIDE_ASSIGN_LABEL', desc: 'GUIDE_ASSIGN' } // UltimateRO
 		]
 	},
 	{
@@ -202,6 +217,8 @@ function applyTexts() {
 
 	root.querySelector('#guideTitle').textContent = getText('GUIDE_TITLE');
 	root.querySelector('#guideNeverLabel').textContent = getText('GUIDE_NEVER_SHOW');
+	root.querySelector('#pickerInfo').textContent = getText('PICKER_INFO');
+	root.querySelector('#pickerRemove').textContent = getText('PICKER_REMOVE');
 	root.querySelector('#guideCloseButton').title = getText('GUIDE_CLOSE');
 	buildGuide(root);
 }
@@ -361,14 +378,52 @@ let autoTargetTimer;
 const C_AUTOTARGET_DELAY = 500;
 const C_TOUCH_CLICK_GUARD = 750;
 const C_LONG_PRESS_DELAY = 1000;
-const C_TOUCH_MOVE_TOLERANCE = 10;
+const C_TOUCH_MOVE_TOLERANCE = 24; // UltimateRO: 10px se pasan con cualquier toque apurado
+
+/**
+ * UltimateRO: mantener presionado un boton de skill la repite, como una tecla en el PC. 8 por segundo: el servidor avisa
+ * por macro desde 25 y encierra desde 50.
+ */
+const C_REPEAT_DELAY = 350;
+const C_REPEAT = 125;
+const C_REPEAT_ACTION = 300; // atacar al siguiente, recoger
+
+/**
+ * Skills sin objetivo que se repiten al mantener: ataques en area, combos, esferas y monedas. Las demas no: Hiding,
+ * Cloaking o Auto Guard se apagarian solas.
+ */
+const REPEAT_SELF = new Set([
+	SkillId.SM_MAGNUM,
+	SkillId.WZ_SIGHTRASHER,
+	SkillId.WZ_FROSTNOVA,
+	SkillId.RG_RAID,
+	SkillId.CR_GRANDCROSS,
+	SkillId.MO_CALLSPIRITS,
+	SkillId.MO_CHAINCOMBO,
+	SkillId.MO_COMBOFINISH,
+	318, // Frost Joker
+	SkillId.DC_SCREAM,
+	SkillId.CH_TIGERFIST,
+	SkillId.CH_CHAINCRUSH,
+	SkillId.ASC_METEORASSAULT,
+	SkillId.TK_STORMKICK,
+	SkillId.TK_DOWNKICK,
+	SkillId.TK_TURNKICK,
+	SkillId.TK_COUNTER,
+	SkillId.GS_GLITTERING,
+	SkillId.GS_DESPERADO,
+	SkillId.NJ_KAENSIN,
+	SkillId.NJ_HYOUSYOURAKU,
+	SkillId.NJ_RAIGEKISAI,
+	SkillId.BS_GREED
+]);
 
 let centerX, centerY;
 let maxDistance = 0;
 let normalizedX = 0;
 let normalizedY = 0;
 
-// Joystick element references (captured in setupJoystick)
+// Joystick element references (captured in init)
 let _joystickBase = null;
 let _joystickThumb = null;
 
@@ -377,10 +432,10 @@ let _joystickThumb = null;
  *
  * @param {HTMLElement} button
  */
-function showTip(button) {
+function showTip(button, message) {
 	const root = MobileUI.getRoot();
 	const tip = root.querySelector('#buttonTip');
-	const text = button.dataset.tip;
+	const text = message || button.dataset.tip;
 
 	if (!tip || !text) {
 		return;
@@ -504,6 +559,275 @@ function bindButton(root, selector, handler) {
 }
 
 /**
+ * UltimateRO: botones de pelea. Actuan al apoyar el dedo, no al soltarlo, aunque el dedo se corra o se quede; asi tambien
+ * responden mientras el otro pulgar camina. Al mantener, se repiten si `repeat` devuelve true.
+ */
+const _heldButtons = new Set();
+
+function bindPress(root, selector, press, repeat, interval = C_REPEAT) {
+	const el = root.querySelector(selector);
+	if (!el) {
+		return;
+	}
+
+	let timer = null;
+	const release = () => {
+		clearTimeout(timer);
+		timer = null;
+		el.classList.remove('pressed');
+		_heldButtons.delete(release);
+	};
+
+	el.addEventListener('touchstart', event => {
+		stopPropagation(event);
+		release();
+		el.classList.add('pressed');
+		_heldButtons.add(release);
+
+		const tick = () => {
+			timer = canAct() && repeat() ? setTimeout(tick, interval) : null;
+		};
+		timer = setTimeout(tick, C_REPEAT_DELAY);
+		press();
+	});
+	el.addEventListener('touchend', event => {
+		stopPropagation(event);
+		if (!event.targetTouches.length) {
+			release();
+		}
+	});
+	el.addEventListener('touchcancel', release);
+	el.addEventListener('click', event => {
+		press();
+		stopPropagation(event);
+	});
+}
+
+/**
+ * Soltar todo lo que estaba presionado (al salir del juego no llega el touchend)
+ */
+MobileUI.releaseButtons = function releaseButtons() {
+	_heldButtons.forEach(release => release());
+};
+
+function canAct() {
+	const player = Session.Entity;
+	return !!(Session.Playing && player && player.action !== player.ACTION.DIE && MobileUI._host.isConnected);
+}
+
+/**
+ * Casilla de la barra de skills que corresponde a una tecla
+ */
+function slotIndexOf(keyCode) {
+	const key = BattleMode.match(keyCode);
+	const index = key && key.component === 'ShortCut' && /^EXECUTE(\d+)$/.exec(key.cmd);
+	return index ? parseInt(index[1], 10) : -1;
+}
+
+function slotOf(keyCode) {
+	const slot = ShortCut.getSlot(slotIndexOf(keyCode));
+	return slot && slot.ID ? slot : null;
+}
+
+/**
+ * UltimateRO: cuadro para elegir la casilla de lo que se mantuvo presionado (skills, inventario o la propia barra).
+ * Arrastrar hasta la barra sigue funcionando, pero sus casillas miden 24px.
+ */
+const PICKER_SOURCES = ['SkillList', 'SkillListMH', 'Guild', 'Inventory', 'ShortCut'];
+const _pickerKeys = []; // { label, keyCode }, en el orden de los botones
+let _picked = null;
+let _removing = false;
+
+function openPicker(payload) {
+	if (!TouchTarget.enabled() || !PICKER_SOURCES.includes(payload.from) || MobileUI._host.style.display === 'none') {
+		return false;
+	}
+
+	_picked = payload;
+	_removing = false;
+	MobileUI.getRoot().querySelector('#slotPicker').classList.remove('disabled');
+	drawPicker();
+	return true;
+}
+
+function closePicker() {
+	_picked = null;
+	MobileUI.getRoot().querySelector('#slotPicker').classList.add('disabled');
+}
+
+function pickedId() {
+	const { from, data } = _picked;
+	return from === 'ShortCut' ? data.ID : _picked.type === 'skill' ? data.SKID : data.ITID;
+}
+
+function pickedName() {
+	const id = pickedId();
+	if (_picked.type === 'skill') {
+		return SkillInfo[id] ? SkillInfo[id].SkillName : '';
+	}
+	const item = Inventory.getItemById(id);
+	return item ? DB.getItemName(item) : '';
+}
+
+function drawPicker() {
+	const root = MobileUI.getRoot();
+	const slots = root.querySelector('#pickerSlots');
+
+	root.querySelector('#pickerTitle').textContent = _removing
+		? getText('PICKER_REMOVE_TITLE')
+		: getText('PICKER_TITLE', pickedName());
+	root.querySelector('#pickerRemove').classList.toggle('on', _removing);
+	slots.classList.toggle('removing', _removing);
+	slots.textContent = '';
+
+	_pickerKeys.forEach(({ label, keyCode }) => {
+		const index = slotIndexOf(keyCode);
+		const view = ShortCut.getSlotView(index);
+
+		const button = document.createElement('button');
+		button.className = 'pickerSlot';
+		button.dataset.slot = index;
+		button.classList.toggle('empty', !view);
+		button.classList.toggle('current', _picked.from === 'ShortCut' && _picked.index === index);
+
+		const name = document.createElement('span');
+		name.textContent = label;
+		button.appendChild(name);
+
+		if (view) {
+			button.style.backgroundImage = view.image;
+			const amount = document.createElement('span');
+			amount.className = 'amount';
+			amount.textContent = view.amount;
+			button.appendChild(amount);
+		}
+		slots.appendChild(button);
+	});
+}
+
+function onPickSlot(index) {
+	if (index < 0) {
+		return;
+	}
+	if (_removing) {
+		ShortCut.clearSlot(index);
+		drawPicker();
+		return;
+	}
+	ShortCut.assign(index, _picked);
+	closePicker();
+}
+
+function showPickedInfo() {
+	const id = pickedId();
+	const isSkill = _picked.type === 'skill';
+	const item = isSkill ? null : Inventory.getItemById(id);
+	closePicker();
+
+	if (isSkill) {
+		SkillDescription.append();
+		SkillDescription.setSkill(id);
+	} else if (item) {
+		ItemInfo.append();
+		ItemInfo.uid = id;
+		ItemInfo.setItem(item);
+	}
+}
+
+function setupPicker(root) {
+	const picker = root.querySelector('#slotPicker');
+
+	// Un toque en el cuadro no llega al juego que esta debajo
+	['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click'].forEach(type => {
+		picker.addEventListener(type, event => event.stopPropagation());
+	});
+	picker.addEventListener('click', event => {
+		const slot = event.target.closest('.pickerSlot');
+		if (slot) {
+			onPickSlot(parseInt(slot.dataset.slot, 10));
+		} else if (event.target.closest('#pickerRemove')) {
+			_removing = !_removing;
+			drawPicker();
+		} else if (event.target.closest('#pickerInfo')) {
+			showPickedInfo();
+		} else if (event.target.closest('#pickerClose')) {
+			closePicker();
+		}
+	});
+	setHoldHandler(openPicker);
+}
+
+/**
+ * Un boton sin nada explica como llenarlo
+ */
+let _emptyTipTimer = null;
+
+function pressSlot(button, keyCode) {
+	if (!slotOf(keyCode)) {
+		showTip(button, getText('PICKER_EMPTY'));
+		clearTimeout(_emptyTipTimer);
+		_emptyTipTimer = setTimeout(hideTip, 3500);
+	}
+	skillKeyPress(keyCode);
+}
+
+/**
+ * Repetir la casilla mientras el dedo sigue en el boton
+ *
+ * @returns {boolean} seguir repitiendo
+ */
+function repeatSlot(keyCode) {
+	const slot = slotOf(keyCode);
+	if (!slot) {
+		return false;
+	}
+
+	// Solo pociones: repetir un Fly Wing o ponerse y sacarse el equipo seria un accidente
+	if (!slot.isSkill) {
+		const item = Inventory.getItemById(slot.ID);
+		if (!item || item.type !== ItemType.HEALING) {
+			return false;
+		}
+		skillKeyPress(keyCode);
+		return true;
+	}
+
+	const skill = ShortCut.getSkillById(slot.ID);
+	const TYPE = SkillTargetSelection.TYPE;
+	if (!skill || !skill.level || !skill.type) {
+		return false;
+	}
+
+	// Skills de suelo: con un toque se elige el lugar; al mantener, caen sobre el enemigo marcado
+	if (skill.type & TYPE.PLACE) {
+		const target = TouchTarget.hostile();
+		if (skill.SKID === SkillId.AL_WARP) {
+			return false;
+		}
+		if (target) {
+			SkillTargetSelection.remove();
+			SkillTargetSelection.onUseSkillToPos(
+				skill.SKID,
+				slot.count || skill.level,
+				Math.round(target.position[0]),
+				Math.round(target.position[1])
+			);
+		}
+		return true;
+	}
+
+	if (!(skill.type & TYPE.TARGET) && !REPEAT_SELF.has(skill.SKID)) {
+		return false;
+	}
+
+	// Todavia falta elegir a quien: se sigue cuando lo toque con el otro dedo
+	if (Mouse.state !== Mouse.MOUSE_STATE.USESKILL) {
+		skillKeyPress(keyCode);
+	}
+	return true;
+}
+
+/**
  * Initialize UI
  */
 MobileUI.init = function init() {
@@ -567,10 +891,14 @@ MobileUI.init = function init() {
 	];
 
 	[...fKeyMap, ...nKeyMap, ...letterKeyMap].forEach(([selector, keyCode]) => {
-		bindButton(root, selector, e => {
-			skillKeyPress(keyCode);
-			stopPropagation(e);
-		});
+		_pickerKeys.push({ label: root.querySelector(selector).textContent.trim(), keyCode }); // UltimateRO
+		// UltimateRO
+		bindPress(
+			root,
+			selector,
+			() => pressSlot(root.querySelector(selector), keyCode),
+			() => repeatSlot(keyCode)
+		);
 	});
 
 	bindButton(root, '#f10Button', e => {
@@ -592,6 +920,8 @@ MobileUI.init = function init() {
 	});
 	bindButton(root, '#toggleTargetingButton', e => {
 		toggleTouchTargeting();
+		_preferences.tapOnlyMarks = Session.TouchTargeting; // UltimateRO: se recuerda
+		_preferences.save();
 		stopPropagation(e);
 	});
 	bindButton(root, '#toggleAutoFollowButton', e => {
@@ -603,22 +933,43 @@ MobileUI.init = function init() {
 		stopPropagation(e);
 	});
 
-	bindButton(root, '#attackButton', e => {
-		attackTargeted();
-		stopPropagation(e);
-	});
+	// UltimateRO: al mantener, atacar al siguiente cuando cae el objetivo, y seguir recogiendo
+	bindPress(
+		root,
+		'#attackButton',
+		attackTargeted,
+		() => {
+			if (!TouchTarget.hostile()) {
+				attackTargeted();
+			}
+			return true;
+		},
+		C_REPEAT_ACTION
+	);
 
-	bindButton(root, '#pickupButton', e => {
-		pickUpItem();
+	bindPress(
+		root,
+		'#pickupButton',
+		pickUpItem,
+		() => {
+			pickUpItem();
+			return true;
+		},
+		C_REPEAT_ACTION
+	);
+
+	bindButton(root, '#targetChip', e => {
+		TouchTarget.clear();
 		stopPropagation(e);
 	});
+	TouchTarget.onChange = updateTargetChip;
 
 	bindButton(root, '#switchshorcutButton', e => {
 		switchSkillButtons();
 		stopPropagation(e);
 	});
 
-	// Press effect for .buttons and .FButton
+	// Press effect for .buttons
 	root.querySelectorAll('.buttons').forEach(btn => {
 		btn.addEventListener('mousedown', e => e.target.classList.add('pressed'));
 		btn.addEventListener('touchstart', e => e.target.classList.add('pressed'));
@@ -626,19 +977,13 @@ MobileUI.init = function init() {
 		btn.addEventListener('touchend', e => e.target.classList.remove('pressed'));
 	});
 
-	root.querySelectorAll('.FButton').forEach(btn => {
-		btn.addEventListener('mousedown', e => e.target.classList.add('pressed'));
-		btn.addEventListener('touchstart', e => e.target.classList.add('pressed'));
-		btn.addEventListener('mouseup', e => e.target.classList.remove('pressed'));
-		btn.addEventListener('touchend', e => e.target.classList.remove('pressed'));
-	});
-
-	// Initialize the joystick - MicromeX
-	setupJoystick();
+	_joystickBase = root.querySelector('#joystickBase');
+	_joystickThumb = root.querySelector('#joystickThumb');
 	// Initialize the NPC Talk Button - MicromeX
 	setupTalkToNpcButton();
 
 	setupGuide(root);
+	setupPicker(root); // UltimateRO
 	applyTexts();
 	loadTexts();
 };
@@ -702,6 +1047,8 @@ let _autoShown = false;
 let _fingerDown = false;
 
 function updateCoveredControls() {
+	updateTargetChip();
+
 	// Con el teclado abierto la ventana esta corrida a proposito (TouchKeyboard.js)
 	if (isKeyboardOpen()) {
 		return;
@@ -726,7 +1073,7 @@ function updateCoveredControls() {
 	}
 
 	MobileUI.getRoot()
-		.querySelectorAll('.mobileKeys, #toggleUIButton, #leftBar button, #rightBar button, #joystickBase')
+		.querySelectorAll('.mobileKeys, #toggleUIButton, #leftBar button, #rightBar button, #joystickBase, #targetChip')
 		.forEach(el => {
 			const r = el.getBoundingClientRect();
 			const covered = windows.some(
@@ -781,6 +1128,19 @@ function visibleRect(el) {
 	const r = el.getBoundingClientRect();
 	const inner = !r.width && el.shadowRoot && el.shadowRoot.getElementById(el.id);
 	return inner ? inner.getBoundingClientRect() : r;
+}
+
+/**
+ * UltimateRO: nombre de lo marcado, con una X para quitarlo
+ */
+function updateTargetChip() {
+	const root = MobileUI.getRoot();
+	const target = showButtons && TouchTarget.enabled() ? TouchTarget.current() : null;
+
+	root.querySelector('#targetChip').classList.toggle('disabled', !target);
+	if (target) {
+		root.querySelector('#targetName').textContent = TouchTarget.name(target);
+	}
 }
 
 function onFinger(event) {
@@ -891,6 +1251,11 @@ function toggleButtons() {
 		}
 
 		showButtons = true;
+
+		// UltimateRO
+		if (_preferences.tapOnlyMarks && !Session.TouchTargeting) {
+			toggleTouchTargeting();
+		}
 	}
 }
 
@@ -1029,11 +1394,12 @@ function attackTargeted() {
 	const main = Session.Entity;
 	let pkt;
 
-	let entityFocus = EntityManager.getFocusEntity();
+	// UltimateRO: lo marcado puede ser un rival, pero no un aliado ni un NPC
+	let entityFocus = TouchTarget.hostile();
 
-	if (!entityFocus || entityFocus.action === entityFocus.ACTION.DIE) {
+	if (!entityFocus) {
 		autoTarget();
-		entityFocus = EntityManager.getFocusEntity();
+		entityFocus = TouchTarget.hostile();
 	}
 
 	if (entityFocus) {
@@ -1084,23 +1450,11 @@ function attackTargeted() {
  * Automatically targeting the closest enemy
  */
 function autoTarget() {
-	const Player = Session.Entity;
+	// UltimateRO: solo marcar; onFocus ademas atacaba, y el boton de ataque mandaba el golpe dos veces
+	const closestEntity = TouchTarget.nearestMob();
 
-	const entityFocus = EntityManager.getFocusEntity();
-
-	const closestEntity = EntityManager.getClosestEntity(Player, Session.Entity.constructor.TYPE_MOB);
-
-	if (closestEntity) {
-		if (entityFocus && closestEntity.GID !== entityFocus.GID) {
-			entityFocus.onFocusEnd();
-			EntityManager.setFocusEntity(null);
-
-			closestEntity.onFocus();
-			EntityManager.setFocusEntity(closestEntity);
-		} else if (!entityFocus) {
-			closestEntity.onFocus();
-			EntityManager.setFocusEntity(closestEntity);
-		}
+	if (closestEntity && closestEntity !== EntityManager.getFocusEntity()) {
+		TouchTarget.mark(closestEntity);
 	}
 
 	if (Session.AutoTargeting && Session.Playing) {
@@ -1224,75 +1578,91 @@ function pickUpItem() {
 }
 
 /**
- * Joystick handling for both mouse and touch input - MicromeX
+ * UltimateRO: el joystick aparece donde se apoya el pulgar, en la zona de abajo a la izquierda. Mobile.js reparte los
+ * dedos y avisa por aqui: asi una ventana encima se queda con sus toques y el otro dedo queda libre.
  */
-function setupJoystick() {
-	const root = MobileUI.getRoot();
-	_joystickBase = root.querySelector('#joystickBase');
-	_joystickThumb = root.querySelector('#joystickThumb');
+const STICK_ZONE = { width: 0.33, top: 0.4 };
+const STICK_DEAD_ZONE = 10;
 
-	maxDistance = _joystickBase.offsetWidth / 2;
+/**
+ * @returns {boolean} un dedo que se apoya ahi mueve el joystick
+ */
+MobileUI.canStick = function canStick(x, y) {
+	return (
+		showButtons &&
+		!Session.FreezeUI &&
+		Mouse.state !== Mouse.MOUSE_STATE.USESKILL &&
+		this._host.style.display !== 'none' &&
+		x < window.innerWidth * STICK_ZONE.width &&
+		y > window.innerHeight * STICK_ZONE.top
+	);
+};
 
-	_joystickThumb.addEventListener('mousedown', startDrag);
-	_joystickThumb.addEventListener('touchstart', startDrag);
-}
+MobileUI.stickStart = function stickStart(x, y) {
+	const container = _joystickBase.parentNode;
+	container.style.transform = '';
+	const rect = container.getBoundingClientRect();
 
-function startDrag(event) {
-	event.preventDefault();
-
-	const touch = event.touches ? event.touches[0] : event;
-
-	const rect = _joystickBase.getBoundingClientRect();
-	centerX = rect.left + rect.width / 2;
-	centerY = rect.top + rect.height / 2;
-
-	document.addEventListener('mousemove', moveJoystick);
-	document.addEventListener('mouseup', stopDrag);
-	document.addEventListener('touchmove', moveJoystick);
-	document.addEventListener('touchend', stopDrag);
-
-	moveJoystick(touch);
-	startMovement();
-}
-
-function moveJoystick(event) {
-	const deadZone = 15;
-
-	const touch = event.touches ? event.touches[0] : event;
-
-	const deltaX = touch.clientX - centerX;
-	const deltaY = touch.clientY - centerY;
-
-	const distance = Math.min(Math.sqrt(deltaX ** 2 + deltaY ** 2), maxDistance);
-	const angle = Math.atan2(deltaY, deltaX);
-
-	const offsetX = Math.cos(angle) * distance;
-	const offsetY = Math.sin(angle) * distance;
-
-	_joystickThumb.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
-
-	if (distance < deadZone) {
-		normalizedX = 0;
-		normalizedY = 0;
-		return;
-	}
-
-	normalizedX = offsetX / maxDistance;
-	normalizedY = -offsetY / maxDistance;
-}
-
-function stopDrag() {
-	_joystickThumb.style.transform = 'translate(0, 0)';
+	container.style.transform = `translate(${x - rect.left - rect.width / 2}px, ${y - rect.top - rect.height / 2}px)`;
+	container.classList.add('inUse');
+	centerX = x;
+	centerY = y;
+	maxDistance = rect.width / 2;
 	normalizedX = 0;
 	normalizedY = 0;
+	targetPos[0] = 0;
+	targetPos[1] = 0;
+	startMovement();
+};
 
+/**
+ * @returns {boolean} salio del centro: ya no es un toque
+ */
+MobileUI.stickMove = function stickMove(x, y) {
+	const deltaX = x - centerX;
+	const deltaY = y - centerY;
+	const length = Math.hypot(deltaX, deltaY);
+	const distance = Math.min(length, maxDistance);
+
+	if (length < STICK_DEAD_ZONE) {
+		_joystickThumb.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
+		normalizedX = 0;
+		normalizedY = 0;
+		return false;
+	}
+
+	const first = !normalizedX && !normalizedY;
+
+	_joystickThumb.style.transform = `translate(${(deltaX / length) * distance}px, ${(deltaY / length) * distance}px)`;
+	normalizedX = deltaX / length;
+	normalizedY = -deltaY / length;
+
+	// Salir de inmediato, sin esperar al reloj
+	if (first) {
+		startMovement();
+	}
+	return true;
+};
+
+MobileUI.stickEnd = function stickEnd() {
+	const moving = normalizedX || normalizedY;
+	const x = normalizedX;
+	const y = normalizedY;
+
+	if (_joystickBase) {
+		_joystickThumb.style.transform = '';
+		_joystickBase.parentNode.style.transform = '';
+		_joystickBase.parentNode.classList.remove('inUse');
+	}
+	normalizedX = 0;
+	normalizedY = 0;
 	stopMovement();
 
-	document.removeEventListener('mousemove', moveJoystick);
-	document.removeEventListener('mouseup', stopDrag);
-	document.removeEventListener('touchmove', moveJoystick);
-	document.removeEventListener('touchend', stopDrag);
-}
+	// Frenar en la celda siguiente en vez de terminar el tramo de 3 celdas
+	if (moving && canAct() && Session.Entity.action === Session.Entity.ACTION.WALK) {
+		moveCharacter(x, y, 1);
+	}
+};
 
 function startMovement() {
 	const tileSize = 3;
@@ -1302,6 +1672,9 @@ function startMovement() {
 	}
 
 	const executeMove = () => {
+		if (!canAct()) {
+			return;
+		}
 		if (normalizedX !== 0 || normalizedY !== 0) {
 			moveCharacter(normalizedX, normalizedY, tileSize);
 		}
@@ -1348,7 +1721,10 @@ function moveCharacter(x, y, tileSize) {
 	const dest = [0, 0];
 
 	if (checkFreeCell(newPos[0], newPos[1], 5, dest)) {
-		if (targetPos[0] !== dest[0] || targetPos[1] !== dest[1]) {
+		// UltimateRO: repetir el pedido si se quedo parado (un casteo lo freno) aunque el destino sea el mismo
+		const stuck = player.action !== player.ACTION.WALK && Date.now() - lastMoveTick > 300;
+		if (targetPos[0] !== dest[0] || targetPos[1] !== dest[1] || stuck) {
+			lastMoveTick = Date.now();
 			targetPos[0] = dest[0];
 			targetPos[1] = dest[1];
 
@@ -1362,6 +1738,7 @@ function moveCharacter(x, y, tileSize) {
 			movePacket.dest[0] = dest[0];
 			movePacket.dest[1] = dest[1];
 
+			Session.autoFollow = false; // UltimateRO: mover el joystick deja de seguir
 			MovementController.clearPlayerMoveAction();
 			Network.sendPacket(movePacket);
 		}
@@ -1540,6 +1917,9 @@ MobileUI.onShortCut = function onShortCut(key) {
  */
 MobileUI.onRemove = function onRemove() {
 	stopCoverWatch(); // UltimateRO
+	this.releaseButtons();
+	this.stickEnd();
+	closePicker();
 	_preferences.y = 0;
 	_preferences.x = 0;
 	_preferences.zIndex = 1000;

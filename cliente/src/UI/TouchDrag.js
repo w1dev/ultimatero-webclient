@@ -31,6 +31,19 @@ export function deepElementFromPoint(x, y) {
 	return el;
 }
 
+/**
+ * UltimateRO: mantener y soltar en el mismo lugar abre el cuadro para elegir casilla (MobileUI). El dedo tiembla un poco.
+ */
+const HOLD_TOLERANCE = 16;
+let _onHold = null;
+
+/**
+ * @param {function} handler recibe lo que se mantuvo; true si se hizo cargo
+ */
+export function setHoldHandler(handler) {
+	_onHold = handler;
+}
+
 export function attachTouchDrag(
 	container,
 	{ itemSelector, getPayload, createGhost = null, holdDelay = 300, moveThreshold = 10 }
@@ -179,6 +192,16 @@ export function attachTouchDrag(
 
 		if (state.dragging) {
 			removeGhost();
+
+			// UltimateRO
+			const distance = Math.hypot(touch.pageX - state.startX, touch.pageY - state.startY);
+			if (_onHold && distance < HOLD_TOLERANCE && _onHold(state.payload)) {
+				event.preventDefault(); // sin el clic que inventa el navegador
+				delete window._OBJ_DRAG_;
+				resetState(state);
+				return;
+			}
+
 			const target = deepElementFromPoint(touch.clientX, touch.clientY);
 
 			if (target) {
@@ -213,7 +236,8 @@ export function attachTouchDrag(
 			return;
 		}
 
-		if (state.dragging && state.moved) {
+		// UltimateRO: en Android mantener el dedo tambien es clic derecho y cortaba el arrastre. La descripcion esta en el cuadro
+		if (state.dragging && (state.moved || _onHold)) {
 			event.preventDefault();
 			event.stopImmediatePropagation();
 			return;

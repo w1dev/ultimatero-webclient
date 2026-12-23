@@ -1,6 +1,6 @@
 # Versiones originales y cambios
 
-Exportado el 2026-12-22. Los archivos completos con nuestros cambios estan en `cliente/`; aqui, contra que version comparar.
+Exportado el 2026-12-23. Los archivos completos con nuestros cambios estan en `cliente/`; aqui, contra que version comparar.
 
 ## cliente/
 
@@ -23,6 +23,7 @@ Cambios de UltimateRO (fecha y resumen):
 - 2026-12-22: menu de otro jugador al mantener presionado, recuperar el mapa si se pierde el contexto grafico y que un efecto roto no borre a los personajes
 - 2026-12-22: iconos de estado bajo el nombre y Cash Shop y ruleta bajo la barra de skills, en celular
 - 2026-12-22: los comandos aceptan la mayuscula y el espacio que pone el teclado del celular
+- 2026-12-23: controles del celular rehechos
 
 Archivos modificados o nuevos:
 
@@ -31,7 +32,10 @@ Archivos modificados o nuevos:
 - `applications/pwa/manifest.webmanifest`
 - `applications/pwa/ur-instalar.js`
 - `applications/tools/ur-empaquetar.mjs`
+- `src/Controls/EntityControl.js`
+- `src/Controls/MapControl.js`
 - `src/Controls/ProcessCommand.js`
+- `src/Controls/TouchTarget.js`
 - `src/Core/MemoryManager.js`
 - `src/Core/Mobile.js`
 - `src/Core/RenderGuard.js`
@@ -60,14 +64,18 @@ Archivos modificados o nuevos:
 - `src/UI/Components/EntitySignboard/EntitySignboard.js`
 - `src/UI/Components/MiniMap/MiniMapV2/MiniMapV2.css`
 - `src/UI/Components/MobileUI/MobileUI.css`
+- `src/UI/Components/MobileUI/MobileUI.html`
 - `src/UI/Components/MobileUI/MobileUI.js`
+- `src/UI/Components/MobileUI/robrowser_mobileui.txt`
 - `src/UI/Components/QuickSlot/QuickSlot.css`
 - `src/UI/Components/Roulette/Roulette.js`
 - `src/UI/Components/ShortCut/ShortCut.css`
 - `src/UI/Components/ShortCut/ShortCut.js`
+- `src/UI/Components/SkillTargetSelection/SkillTargetSelection.js`
 - `src/UI/Components/StatusIcons/StatusIcons.css`
 - `src/UI/Components/TipBox/TipBox.js`
 - `src/UI/Components/WinLogin/WinLoginV2/WinLoginV2.css`
+- `src/UI/TouchDrag.js`
 - `src/Utils/TouchKeyboard.js`
 - `src/Utils/TouchScreen.js`
 

@@ -23,6 +23,7 @@ import Cursor from 'UI/CursorManager.js';
 import PartyFriends from 'UI/Components/PartyFriends/PartyFriends.js';
 import htmlText from './SkillTargetSelection.html?raw';
 import cssText from './SkillTargetSelection.css?raw';
+import TouchTarget from 'Controls/TouchTarget.js'; // UltimateRO
 
 /**
  * Create component
@@ -184,7 +185,19 @@ SkillTargetSelection.set = function set(skill, target, description) {
 		return;
 	}
 
-	if (Session.TouchTargeting && !(_flag & SkillTargetSelection.TYPE.PLACE)) {
+	// UltimateRO: en celular va directo a lo marcado; si no hay a quien, se elige tocando
+	if (TouchTarget.enabled()) {
+		const target = TouchTarget.resolve(_flag, SkillTargetSelection.TYPE, _skill.SKID);
+		if (target) {
+			SkillTargetSelection.remove();
+			SkillTargetSelection.onUseSkillToId(
+				_skill.SKID,
+				_skill.useLevel ? _skill.useLevel : _skill.level,
+				target.GID
+			);
+			return;
+		}
+	} else if (Session.TouchTargeting && !(_flag & SkillTargetSelection.TYPE.PLACE)) {
 		const entityFocus = EntityManager.getFocusEntity();
 		if (entityFocus) {
 			SkillTargetSelection.onUseSkillToId(
@@ -385,6 +398,11 @@ function intersectEntity(entity) {
 
 	if (_flag & SkillTargetSelection.TYPE.ENEMY && entity === Session.Entity) {
 		return;
+	}
+
+	// UltimateRO: lo que se eligio tocando queda marcado para la siguiente
+	if (TouchTarget.enabled() && TouchTarget.isTarget(entity)) {
+		TouchTarget.mark(entity);
 	}
 
 	SkillTargetSelection.onUseSkillToId(_skill.SKID, _skill.useLevel ? _skill.useLevel : _skill.level, entity.GID);

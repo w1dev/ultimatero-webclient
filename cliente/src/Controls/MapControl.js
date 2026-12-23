@@ -17,6 +17,7 @@ import ChatBox from 'UI/Components/ChatBox/ChatBox.js';
 import Equipment from 'UI/Components/Equipment/Equipment.js';
 import Inventory from 'UI/Components/Inventory/Inventory.js';
 import SkillTargetSelection from 'UI/Components/SkillTargetSelection/SkillTargetSelection.js';
+import TouchTarget from 'Controls/TouchTarget.js'; // UltimateRO
 import Mouse from 'Controls/MouseEventHandler.js';
 import Mobile from 'Core/Mobile.js';
 import Renderer from 'Renderer/Renderer.js';
@@ -153,7 +154,8 @@ function onMouseDown(event) {
 				let stop = false;
 				if (entityOver != Session.Entity) {
 					if (entityFocus && entityFocus != entityOver) {
-						if (!(Session.TouchTargeting && !entityOver)) {
+						// UltimateRO: en celular lo marcado sigue marcado al caminar
+						if (!((Session.TouchTargeting || TouchTarget.enabled()) && !entityOver)) {
 							entityFocus.onFocusEnd();
 							EntityManager.setFocusEntity(null);
 						}
@@ -253,6 +255,7 @@ function onMouseUp(event) {
 				// Touch Targeting retains any selected entity independently of /nc.
 				if (
 					!Session.TouchTargeting &&
+					!(TouchTarget.enabled() && TouchTarget.isTarget(entity)) && // UltimateRO
 					(Preferences.noctrl === false ||
 						![ET.TYPE_MOB, ET.TYPE_NPC_ABR, ET.TYPE_NPC_BIONIC].includes(entity.objecttype))
 				) {

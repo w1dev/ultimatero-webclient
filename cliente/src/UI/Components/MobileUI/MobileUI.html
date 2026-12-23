@@ -11,7 +11,20 @@
 		</div>
 		<div id="guideBody" class="guideBody"></div>
 	</div>
+	<!-- UltimateRO: elegir la casilla de una skill o item -->
+	<div id="slotPicker" class="slotPicker disabled">
+		<div class="guideHeader">
+			<span id="pickerTitle" class="guideTitle"></span>
+			<button id="pickerInfo" class="pickerAction"></button>
+			<button id="pickerRemove" class="pickerAction"></button>
+			<button id="pickerClose" class="guideClose">✕</button>
+		</div>
+		<div id="pickerSlots" class="pickerSlots"></div>
+	</div>
 	<button id="toggleUIButton" class="buttons">🛠️</button>
+
+	<!-- UltimateRO: lo que esta marcado; tocarlo lo quita -->
+	<button id="targetChip" class="targetChip disabled"><span>✕</span><span id="targetName"></span></button>
 
 	<div id="topBar" class="buttonBar disabled">
 		<button id="fullscreenButton" class="buttons mobileKeys secondary horizontal">⛶</button>

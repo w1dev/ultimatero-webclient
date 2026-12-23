@@ -40,10 +40,27 @@ let _scale, _angle, _touches, _intersect;
 let _timer = -1;
 
 /**
- * @var {boolean} current touch sequence started on an interactive UI element
- * (owned by the UI until every finger is lifted)
+ * UltimateRO: cada dedo se sigue por separado. Antes se contaban los que hubiera en la pantalla: caminar con el joystick
+ * y tocar un enemigo a la vez era un gesto de camara, y el joystick se iba detras del ultimo dedo.
+ * Los botones del celular (MobileUI) atienden sus propios dedos y no pasan por aqui.
  */
-let _uiTouch = false;
+const _uiFingers = new Set();
+const _mapFingers = new Set();
+
+/**
+ * @var {object|null} dedo del joystick: { id, x, y, time, moved }
+ */
+let _stick = null;
+
+/**
+ * @var {boolean} el personaje camina hacia el dedo apoyado en el mapa
+ */
+let _pressed = false;
+
+/**
+ * Dos dedos casi juntos son un gesto de camara; toque: el joystick no se movio; espera: que el juego vea que hay bajo el dedo
+ */
+const STICK = { gestureMs: 150, tapMs: 300, waitMs: 100 };
 
 /**
  * @var {boolean} the page itself is zoomed in (browser pinch or input focus zoom):
@@ -263,16 +280,94 @@ const delayedClick = () => {
 };
 
 function pressMap() {
+	_pressed = true;
 
 	if (Mobile.onTouchStart) {
 		Mobile.onTouchStart();
 	}
 
-	if (!_intersect && Mobile.onTouchEnd) {
-		Mobile.onTouchEnd();
+	if (!_intersect) {
+		releaseMap();
 	}
 
 	Mouse.intersect = _intersect;
+}
+
+function releaseMap() {
+	_pressed = false;
+
+	if (Mobile.onTouchEnd) {
+		Mobile.onTouchEnd();
+	}
+}
+
+function cancelTap() {
+	if (_timer > -1) {
+		Events.clearTimeout(_timer);
+		_timer = -1;
+	}
+	cancelHold();
+	_held = false;
+}
+
+/**
+ * Toque en el mapa. Espera un poco antes de actuar, por si resulta ser un gesto.
+ *
+ * @param {number} x
+ * @param {number} y
+ * @param {boolean} fingerDown el dedo sigue apoyado
+ * @param {number} delay
+ */
+function startTap(x, y, fingerDown, delay) {
+	Mouse.screen.x = x;
+	Mouse.screen.y = y;
+
+	if (!Session.FreezeUI) {
+		Mouse.intersect = true;
+	}
+	_intersect = fingerDown && !Session.FreezeUI;
+	_timer = Events.setTimeout(delayedClick, delay);
+}
+
+/**
+ * Dedos apoyados en el mapa, en orden
+ */
+function mapTouches(event) {
+	return [...event.touches].filter(touch => _mapFingers.has(touch.identifier));
+}
+
+function endStick() {
+	_stick = null;
+	MobileUI.stickEnd();
+}
+
+function endGesture() {
+	_processGesture = false;
+	KEYS.SHIFT = false;
+	Camera.rotate(false);
+	// El otro dedo del gesto, si sigue apoyado, ya no cuenta
+	_mapFingers.clear();
+}
+
+/**
+ * Olvidar los dedos que se levantaron sin avisar (su ventana se cerro con el dedo encima)
+ */
+function forgetLostFingers(event) {
+	const down = new Set([...event.touches].map(touch => touch.identifier));
+
+	for (const fingers of [_uiFingers, _mapFingers]) {
+		for (const id of fingers) {
+			if (!down.has(id)) {
+				fingers.delete(id);
+			}
+		}
+	}
+	if (_stick && !down.has(_stick.id)) {
+		endStick();
+	}
+	if (_processGesture && !_mapFingers.size) {
+		endGesture();
+	}
 }
 
 /**
@@ -280,17 +375,15 @@ function pressMap() {
  * Process gesture, or action
  */
 const onTouchStart = event => {
-	_touches = event.touches;
+	forgetLostFingers(event);
 
 	// Let the browser deliver the tap to the UI element as mouse events
 	// (mouseenter/mousedown/click), exactly like a mouse would do.
 	// Extra fingers landing during a UI touch stay with the UI too.
-	if (_pageZoomed) {
-		_uiTouch = true;
-	} else if (_touches.length === 1) {
-		_uiTouch = isUITouch(event);
-	}
-	if (_uiTouch) {
+	if (_pageZoomed || _uiFingers.size || isUITouch(event)) {
+		for (const touch of event.changedTouches) {
+			_uiFingers.add(touch.identifier);
+		}
 		if (_timer > -1) {
 			Events.clearTimeout(_timer);
 			_timer = -1;
@@ -301,49 +394,74 @@ const onTouchStart = event => {
 	event.preventDefault();
 	event.stopImmediatePropagation();
 
-	// Delayed click (to detect gesture)
-	if (_timer > -1) {
-		Events.clearTimeout(_timer);
-		_timer = -1;
+	for (const touch of event.changedTouches) {
+		startMapFinger(event, touch);
 	}
-	cancelHold(); // UltimateRO
-	_held = false;
+};
 
-	// Gesture
-	if (_touches.length > 1) {
-		_scale = touchDistance(_touches);
-		_angle = touchAngle(_touches);
-		_processGesture = true;
+function startMapFinger(event, touch) {
+	const { identifier: id, clientX: x, clientY: y } = touch;
+
+	if (!_stick && !_mapFingers.size && MobileUI.canStick(x, y)) {
+		_stick = { id, x, y, time: performance.now(), moved: false };
+		MobileUI.stickStart(x, y);
 		return;
 	}
 
-	Mouse.screen.x = _touches[0].pageX;
-	Mouse.screen.y = _touches[0].pageY;
-
-	if (!Session.FreezeUI) {
-		Mouse.intersect = true;
-		_intersect = true;
+	// Pellizcar la pantalla con un dedo en la zona del joystick
+	if (_stick && !_stick.moved && !_mapFingers.size && performance.now() - _stick.time < STICK.gestureMs) {
+		_mapFingers.add(_stick.id);
+		endStick();
 	}
 
-	_timer = Events.setTimeout(delayedClick, 200);
-};
+	_mapFingers.add(id);
+	cancelTap();
+
+	// Gesture
+	if (_mapFingers.size > 1) {
+		if (_pressed) {
+			releaseMap();
+		}
+		_touches = mapTouches(event);
+		if (_touches.length > 1) {
+			_scale = touchDistance(_touches);
+			_angle = touchAngle(_touches);
+			_processGesture = true;
+		}
+		return;
+	}
+
+	// Delayed click (to detect gesture)
+	startTap(touch.pageX, touch.pageY, true, 200);
+}
 
 /**
  * Hook touch end to know when a gesture end
  * process OnMouseUp if no gesture detected
  */
 function onTouchEnd(event) {
-	if (_uiTouch) {
-		if (event.touches.length === 0) {
-			_uiTouch = false;
+	for (const touch of event.changedTouches) {
+		const id = touch.identifier;
+
+		if (_stick && _stick.id === id) {
+			const { x, y, time, moved } = _stick;
+			endStick();
+			// Sin mover el joystick era un toque en el mapa: atacar, caminar o recoger lo que hay ahi
+			if (!moved && !_mapFingers.size && performance.now() - time < STICK.tapMs) {
+				cancelTap();
+				startTap(x, y, false, STICK.waitMs);
+			}
+		} else if (!_uiFingers.delete(id) && _mapFingers.has(id)) {
+			endMapFinger(id);
 		}
-		return;
 	}
+}
+
+function endMapFinger(id) {
+	_mapFingers.delete(id);
 
 	if (_processGesture) {
-		_processGesture = false;
-		KEYS.SHIFT = false;
-		Camera.rotate(false);
+		endGesture();
 		return;
 	}
 
@@ -363,10 +481,7 @@ function onTouchEnd(event) {
 		return;
 	}
 
-	if (Mobile.onTouchEnd) {
-		Mobile.onTouchEnd();
-	}
-
+	releaseMap();
 	Mouse.intersect = false;
 }
 
@@ -375,29 +490,23 @@ function onTouchEnd(event) {
  * without acting on the map.
  */
 function onTouchCancel(event) {
-	// A cancelled gesture must end even if a finger remains on screen
-	if (event.touches.length > 0 && !_processGesture) {
-		return;
-	}
+	for (const touch of event.changedTouches) {
+		const id = touch.identifier;
 
-	if (_uiTouch) {
-		_uiTouch = false;
-	} else if (_held || cancelHold()) {
-		_held = false; // UltimateRO
-	} else if (_processGesture) {
-		_processGesture = false;
-		KEYS.SHIFT = false;
-		Camera.rotate(false);
-	} else if (_timer > -1) {
-		Events.clearTimeout(_timer);
-		_timer = -1;
-	} else if (Mobile.onTouchEnd) {
-		// Map press already dispatched: release it so walking stops
-		Mobile.onTouchEnd();
+		if (_stick && _stick.id === id) {
+			endStick();
+		} else if (!_uiFingers.delete(id) && _mapFingers.delete(id)) {
+			cancelTap();
+			if (_processGesture) {
+				endGesture();
+			} else if (_pressed) {
+				// Map press already dispatched: release it so walking stops
+				releaseMap();
+			}
+			_intersect = false;
+			Mouse.intersect = false;
+		}
 	}
-
-	_intersect = false;
-	Mouse.intersect = false;
 }
 
 /**
@@ -407,7 +516,18 @@ function onTouchCancel(event) {
 function onTouchMove(event) {
 	event.stopImmediatePropagation();
 
-	const touches = event.touches;
+	if (_stick) {
+		for (const touch of event.changedTouches) {
+			if (touch.identifier === _stick.id && MobileUI.stickMove(touch.clientX, touch.clientY)) {
+				_stick.moved = true;
+			}
+		}
+	}
+
+	const touches = mapTouches(event);
+	if (!touches.length) {
+		return;
+	}
 
 	Mouse.screen.x = touches[0].pageX;
 	Mouse.screen.y = touches[0].pageY;
@@ -423,7 +543,7 @@ function onTouchMove(event) {
 	}
 
 	// Not in gesture, just process
-	if (!_processGesture) {
+	if (!_processGesture || touches.length < 2) {
 		return;
 	}
 
@@ -448,6 +568,18 @@ function onTouchMove(event) {
 		Camera.zoomFinal = Math.max(Camera.zoomFinal, 2.0);
 	}
 }
+
+/**
+ * Al salir del juego con dedos apoyados (llamada, cambio de aplicacion) el celular no avisa que se levantaron
+ */
+function onLeave() {
+	if (_stick) {
+		endStick();
+	}
+	MobileUI.releaseButtons();
+}
+window.addEventListener('blur', onLeave);
+document.addEventListener('visibilitychange', () => document.hidden && onLeave());
 
 // Add full screen on mobile (sux to have the browser title bar)
 if (Math.max(screen.availHeight, screen.availWidth) <= 800) {

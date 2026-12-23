@@ -36,6 +36,7 @@ import Group from 'Engine/MapEngine/Group.js';
 import HomunInformations from 'UI/Components/HomunInformations/HomunInformations.js';
 import MercenaryInformations from 'UI/Components/MercenaryInformations/MercenaryInformations.js';
 import MovementController from 'Engine/MapEngine/MovementController.js';
+import TouchTarget from 'Controls/TouchTarget.js'; // UltimateRO
 
 /**
  * Import
@@ -282,6 +283,13 @@ class EntityControl {
 						Cursor.setType(Cursor.ACTION.DEFAULT);
 					}
 					if (!Session.TouchTargeting && !Session.autoFollow) {
+						// UltimateRO: en celular queda marcado para las skills de apoyo. Hacia un aliado no se camina
+						if (TouchTarget.enabled()) {
+							TouchTarget.show(this);
+							if (TouchTarget.isAlly(this)) {
+								return true;
+							}
+						}
 						break;
 					}
 				}
