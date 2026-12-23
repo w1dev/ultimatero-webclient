@@ -24,3 +24,16 @@
 	background: transparent;
 	image-rendering: pixelated;
 }
+
+/* UltimateRO: en celular tapaba el boton de ataque. Va chico, sobre el joystick (medidas en Common.css) */
+@media (pointer: coarse) {
+	:host {
+		top: 118px !important;
+		bottom: auto !important;
+		left: var(--ur-pvp-left, 44px) !important;
+		right: var(--ur-pvp-right, auto) !important;
+		margin: 0 0px !important;
+		transform: scale(0.4) !important;
+		transform-origin: var(--ur-pvp-origen, 0 0) !important;
+	}
+}

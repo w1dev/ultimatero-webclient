@@ -12,7 +12,7 @@ GUIDE_SECTION_ACTIONS = Acciones
 GUIDE_SECTION_LEFT = Barra izquierda
 GUIDE_SECTION_RIGHT = Barra derecha
 GUIDE_JOYSTICK_LABEL = Joystick
-GUIDE_JOYSTICK = Apoya el pulgar en la zona de abajo a la izquierda y arrástralo: el joystick aparece donde pusiste el dedo. Puedes caminar y usar skills a la vez. Un toque corto en esa zona cuenta como un toque normal en el mapa.
+GUIDE_JOYSTICK = Apoya el pulgar en la zona de abajo a la izquierda (a la derecha en modo zurdo) y arrástralo: el joystick aparece donde pusiste el dedo. Puedes caminar y usar skills a la vez. Un toque corto en esa zona cuenta como un toque normal en el mapa.
 GUIDE_SKILLROWS_LABEL = F1-F9 / 1-9 / Q-O / A-L
 GUIDE_SKILLROWS = Los nueve botones alrededor del de ataque usan los atajos de la fila elegida y muestran su ícono, cuántos items quedan y el cooldown. La skill sale al apoyar el dedo y se repite mientras lo mantengas. Las de ataque van a lo marcado (sin marca, al monstruo más cercano; en PvP y WoE eliges tú). Las de apoyo van al aliado marcado o a ti. Las de suelo: con un toque eliges el lugar; si mantienes el botón, caen sobre el enemigo marcado.
 
@@ -31,6 +31,20 @@ DESC_switchshorcutButton = Pasa los nueve botones de skills por las cuatro filas
 
 TIP_attackButton = Atacar al objetivo
 DESC_attackButton = Ataca al objetivo marcado. Si no hay ninguno, marca y ataca al monstruo más cercano. Mantenlo presionado para seguir con el siguiente.
+
+TIP_nextTargetButton = Siguiente objetivo
+DESC_nextTargetButton = Marca al enemigo más cercano y, con cada toque, al siguiente. En PvP y WoE pasa por los rivales a la vista (no por tu party o guild ni por los escondidos). Solo marca: atacas tú.
+NEXT_NONE = No hay enemigos a la vista
+
+TIP_padButton = Ajustar los botones
+DESC_padButton = Cambia el tamaño y la transparencia de los botones, o pásalos a la izquierda con el modo zurdo. Se guarda en este celular.
+PAD_SIZE = Tamaño
+PAD_FADE = Transparencia
+PAD_LEFT = Modo zurdo
+PAD_ON = Sí
+PAD_OFF = No
+PAD_RESET = Restablecer
+PAD_MAX = En esta pantalla no caben más grandes.
 
 TIP_pickupButton = Recoger el item más cercano
 DESC_pickupButton = Camina hasta el item más cercano en el suelo y lo recoge. Mantenlo presionado para recoger varios.

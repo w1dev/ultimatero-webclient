@@ -21,6 +21,29 @@
 		</div>
 		<div id="pickerSlots" class="pickerSlots"></div>
 	</div>
+	<!-- UltimateRO: tamano, transparencia y modo zurdo -->
+	<div id="padWindow" class="padWindow disabled">
+		<div class="guideHeader">
+			<span id="padTitle" class="guideTitle"></span>
+			<button id="padReset" class="pickerAction"></button>
+			<button id="padClose" class="guideClose">✕</button>
+		</div>
+		<div class="padRow">
+			<span id="padSizeLabel"></span>
+			<button data-pad="size" data-step="-1">−</button><span id="padSize" class="padValue"></span
+			><button data-pad="size" data-step="1">+</button>
+		</div>
+		<div class="padRow">
+			<span id="padFadeLabel"></span>
+			<button data-pad="fade" data-step="-1">−</button><span id="padFade" class="padValue"></span
+			><button data-pad="fade" data-step="1">+</button>
+		</div>
+		<div class="padRow">
+			<span id="padLeftLabel"></span>
+			<button id="padLeft" class="padSwitch"></button>
+		</div>
+		<div id="padNote" class="padNote"></div>
+	</div>
 	<button id="toggleUIButton" class="buttons">🛠️</button>
 
 	<!-- UltimateRO: lo que esta marcado; tocarlo lo quita -->
@@ -84,6 +107,9 @@
 		<button id="p1Button" class="potButton mobileKeys disabled">🧪</button>
 		<button id="p2Button" class="potButton mobileKeys disabled">🧪</button>
 
+		<!-- UltimateRO: marcar al siguiente enemigo -->
+		<button id="nextTargetButton" class="nextTargetButton mobileKeys disabled">⏭️</button>
+
 		<button id="pickupButton" class="pickupButton mobileKeys vertical secondary disabled">🖐</button>
 		<!-- Pick Up Button -MicromeX -->
 		<button id="talktonpcButton" class="talktonpcButton mobileKeys vertical secondary disabled">💬</button>
@@ -96,6 +122,7 @@
 	</div>
 
 	<div id="leftBar" class="buttonBar disabled">
+		<button id="padButton" class="buttons mobileKeys secondary vertical">🎚️</button><br />
 		<button id="f10Button" class="buttons mobileKeys secondary vertical">⏫</button><br />
 		<button id="f12Button" class="buttons mobileKeys secondary vertical">🔢</button><br />
 		<button id="insButton" class="buttons mobileKeys secondary vertical">🧎</button><br />

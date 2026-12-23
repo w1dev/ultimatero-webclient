@@ -784,7 +784,15 @@
 	border: 2px solid rgba(255, 255, 255, 0.7);
 }
 #MobileUI .joystick-container {
-	opacity: 0.6;
+	opacity: calc(0.6 * var(--ur-opacidad, 1));
+}
+#MobileUI #buttonContainer button,
+#MobileUI .buttonBar button,
+#MobileUI #toggleUIButton {
+	opacity: var(--ur-opacidad, 1);
+}
+#MobileUI #buttonContainer button.pressed {
+	opacity: 1;
 }
 #MobileUI .joystick-container.inUse {
 	opacity: 1;
@@ -867,9 +875,98 @@
 }
 #MobileUI .FButton.pressed,
 #MobileUI .potButton.pressed,
-#MobileUI .pickupButton.pressed {
+#MobileUI .pickupButton.pressed,
+#MobileUI .nextTargetButton.pressed {
 	background: rgba(144, 238, 144, 0.8);
 	border: 2px solid rgba(144, 238, 144, 0.9);
+}
+#MobileUI .nextTargetButton {
+	position: absolute;
+	width: 10vmin;
+	height: 10vmin;
+	background: rgba(20, 20, 20, 0.35);
+	border: 1px solid #ffd97a;
+	border-radius: 50%;
+	color: white;
+	font-size: 5vmin;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+/* Ajustes: chico y arriba al centro, para ver los botones mientras cambian */
+#MobileUI .padWindow {
+	position: fixed;
+	z-index: 1002;
+	top: 6px;
+	left: 50%;
+	transform: translateX(-50%);
+	width: 270px;
+	background: rgba(20, 20, 20, 0.92);
+	border: 1px solid #c6c6c6;
+	border-radius: 8px;
+	color: white;
+	font-size: 13px;
+	pointer-events: auto;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+#MobileUI .padWindow.disabled {
+	display: none;
+}
+#MobileUI .padWindow .guideHeader {
+	gap: 6px;
+	padding: 4px 6px;
+}
+#MobileUI .padWindow .guideTitle {
+	font-size: 13px;
+}
+#MobileUI .padWindow .guideClose {
+	width: 36px;
+	height: 32px;
+	font-size: 13px;
+}
+#MobileUI .padRow {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 8px;
+}
+#MobileUI .padRow > span:first-child {
+	flex: 1 1 auto;
+}
+#MobileUI .padRow button {
+	width: 40px;
+	height: 34px;
+	padding: 0;
+	background: rgba(193, 193, 193, 0.33);
+	border: 1px solid grey;
+	border-radius: 6px;
+	color: white;
+	font-size: 18px;
+	font-weight: bold;
+}
+#MobileUI .padRow button:disabled {
+	opacity: 0.35;
+}
+#MobileUI .padRow .padSwitch {
+	width: 60px;
+	font-size: 13px;
+}
+#MobileUI .padRow .padSwitch.on {
+	background: #2e7d32;
+	border-color: #a5d6a7;
+}
+#MobileUI .padValue {
+	width: 44px;
+	text-align: center;
+	font-weight: bold;
+}
+#MobileUI .padNote {
+	padding: 0 8px 6px;
+	color: #ffd97a;
+	font-size: 12px;
+}
+#MobileUI .padNote:empty {
+	display: none;
 }
 #MobileUI .atkButton.pressed {
 	background-color: #4caf50;
@@ -912,19 +1009,20 @@
 	}
 	#MobileUI .pickupButton,
 	#MobileUI .talktonpcButton,
-	#MobileUI .switchshorcutButton {
-		width: calc(10.5 * var(--ur-u));
-		height: calc(10.5 * var(--ur-u));
-		font-size: calc(6.25 * var(--ur-u));
+	#MobileUI .switchshorcutButton,
+	#MobileUI .nextTargetButton {
+		width: calc(10.5 * var(--ur-b));
+		height: calc(10.5 * var(--ur-b));
+		font-size: calc(6.25 * var(--ur-b));
 	}
 	#MobileUI .atkButton {
-		width: calc(17.5 * var(--ur-u));
-		height: calc(17.5 * var(--ur-u));
-		font-size: calc(7 * var(--ur-u));
+		width: calc(17.5 * var(--ur-b));
+		height: calc(17.5 * var(--ur-b));
+		font-size: calc(7 * var(--ur-b));
 	}
 	/*
 	 * Dos arcos alrededor del boton de ataque, al alcance del pulgar. --x y --y son el centro de cada boton, desde la
-	 * esquina de abajo a la derecha y en unidades --ur-u. Las cuatro filas de atajos comparten los mismos lugares.
+	 * esquina de abajo a la derecha y en unidades --ur-b (--ur-u por el tamano elegido). Las cuatro filas de atajos comparten los mismos lugares.
 	 */
 	#MobileUI #buttonContainer {
 		right: var(--ur-pad-right);
@@ -938,14 +1036,14 @@
 		padding: 0;
 		top: auto;
 		left: auto;
-		right: calc(var(--x) * var(--ur-u));
-		bottom: calc(var(--y) * var(--ur-u));
+		right: calc(var(--x) * var(--ur-b));
+		bottom: calc(var(--y) * var(--ur-b));
 		transform: translate(50%, 50%);
 	}
 	#MobileUI .FButton,
 	#MobileUI .potButton {
-		width: calc(11.5 * var(--ur-u));
-		height: calc(11.5 * var(--ur-u));
+		width: calc(11.5 * var(--ur-b));
+		height: calc(11.5 * var(--ur-b));
 	}
 	#MobileUI #f1Button,
 	#MobileUI #n1Button,
@@ -1018,6 +1116,10 @@
 		--x: 46.5;
 		--y: 40.6;
 	}
+	#MobileUI #nextTargetButton {
+		--x: 35;
+		--y: 47.5;
+	}
 	#MobileUI #attackButton {
 		--x: 21;
 		--y: 10;
@@ -1039,6 +1141,27 @@
 		bottom: calc(6 * var(--ur-u));
 		width: calc(25 * var(--ur-u));
 		height: calc(25 * var(--ur-u));
+	}
+	/* Zurdo: los botones de pelea a la izquierda, en espejo, y el joystick a la derecha */
+	#MobileUI.zurdo #buttonContainer {
+		right: auto;
+		left: var(--ur-pad-right);
+	}
+	#MobileUI.zurdo #buttonContainer button {
+		right: auto;
+		left: calc(var(--x) * var(--ur-b));
+		transform: translate(-50%, 50%);
+	}
+	#MobileUI.zurdo #buttonContainer .filled .key {
+		inset: -3px 0 auto auto;
+	}
+	#MobileUI.zurdo #buttonContainer .amount {
+		right: auto;
+		left: 0;
+	}
+	#MobileUI.zurdo .joystick-container {
+		left: auto;
+		right: var(--ur-joy-left);
 	}
 	#MobileUI .joystick-thumb {
 		width: calc(10 * var(--ur-u));
@@ -1092,9 +1215,11 @@
 		left: 46px;
 		top: 76px;
 	}
+	/* Bajo la barra de skills, al lado del Cash Shop: junto a las herramientas van los iconos de estado */
 	#MobileUI .targetChip {
-		left: 86px;
-		top: 76px;
+		left: auto;
+		right: calc(16px + 128px * var(--ur-map) + 57px);
+		top: calc(var(--ur-bajo-barra) + 2px);
 		max-width: 130px;
 	}
 }

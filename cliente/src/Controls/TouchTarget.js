@@ -15,6 +15,7 @@ import Network from 'Network/NetworkManager.js';
 import Cursor from 'UI/CursorManager.js';
 import PartyFriends from 'UI/Components/PartyFriends/PartyFriends.js';
 import SkillId from 'DB/Skills/SkillConst.js';
+import StatusState from 'DB/Status/StatusState.js';
 import { isTouchScreen } from 'Utils/TouchScreen.js';
 
 /**
@@ -62,6 +63,20 @@ const lockOn = () => ({
  * Distancia maxima (celdas) para elegir solo al monstruo mas cercano al lanzar una skill sin objetivo marcado
  */
 const AUTO_RANGE = 12;
+
+/**
+ * Siguiente objetivo: hasta donde busca (celdas, lo que se ve en pantalla) y cuanto recuerda a los que ya paso (ms)
+ */
+const NEXT_RANGE = 14;
+const NEXT_MEMORY = 4000;
+
+const _passed = new Set();
+let _passedTick = 0;
+
+function distanceTo(entity) {
+	const [x, y] = Session.Entity.position;
+	return Math.max(Math.abs(entity.position[0] - x), Math.abs(entity.position[1] - y));
+}
 
 class TouchTarget {
 	/**
@@ -112,11 +127,23 @@ class TouchTarget {
 	}
 
 	/**
+	 * Un rival escondido (Hiding, Cloaking) sigue en la lista del cliente: marcarlo o seguirlo lo delataria. Con Maya
+	 * Purple se ve, salvo a un GM oculto.
+	 */
+	static isSeen(entity) {
+		return (
+			this.isMob(entity) ||
+			entity.isVisible() ||
+			(!!Session.Entity.intravision && !(entity._effectState & StatusState.EffectState.INVISIBLE))
+		);
+	}
+
+	/**
 	 * @returns {object|null} lo marcado, si sigue a la vista
 	 */
 	static current() {
 		const entity = EntityManager.getFocusEntity();
-		return this.isTarget(entity) && !entity.remove_tick ? entity : null;
+		return this.isTarget(entity) && !entity.remove_tick && this.isSeen(entity) ? entity : null;
 	}
 
 	/**
@@ -153,6 +180,59 @@ class TouchTarget {
 			Network.sendPacket(pkt);
 		}
 		this.onChange();
+	}
+
+	/**
+	 * Marca al siguiente enemigo a la vista, del mas cercano al mas lejano, y vuelve a empezar al terminar. En PvP y WoE
+	 * van primero los jugadores; los monstruos (Emperium, guardianes) solo si no hay ninguno. No ataca.
+	 *
+	 * @returns {object|null} el marcado
+	 */
+	static next() {
+		const players = [];
+		const mobs = [];
+		EntityManager.forEach(entity => {
+			if (
+				this.isHostile(entity) &&
+				entity.action !== entity.ACTION.DIE &&
+				!entity.remove_tick &&
+				this.isSeen(entity) &&
+				distanceTo(entity) <= NEXT_RANGE
+			) {
+				if (entity.objecttype === entity.constructor.TYPE_PC) {
+					players.push(entity);
+				} else if (entity.objecttype === entity.constructor.TYPE_MOB) {
+					mobs.push(entity);
+				}
+			}
+		});
+
+		const list = players.length ? players : mobs;
+		if (!list.length) {
+			return null;
+		}
+		list.sort((a, b) => distanceTo(a) - distanceTo(b));
+
+		const now = Date.now();
+		if (now - _passedTick > NEXT_MEMORY) {
+			_passed.clear();
+		}
+		_passedTick = now;
+
+		const marked = this.current();
+		if (marked) {
+			_passed.add(marked.GID);
+		}
+		let target = list.find(entity => !_passed.has(entity.GID));
+		if (!target) {
+			_passed.clear();
+			target = list.find(entity => entity !== marked) || list[0];
+		}
+		_passed.add(target.GID);
+		if (target !== marked) {
+			this.mark(target);
+		}
+		return target;
 	}
 
 	static clear() {

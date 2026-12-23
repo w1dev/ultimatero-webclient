@@ -80,6 +80,9 @@ const _preferences = Preferences.get(
 		show: false,
 		guideNeverShow: false,
 		tapOnlyMarks: false, // UltimateRO
+		padSize: 100, // UltimateRO: ajustes de los botones, en %
+		padFade: 0,
+		padLeft: false,
 		potions: {} // UltimateRO: por personaje, { GID: [item, item] }
 	},
 	1.0
@@ -119,6 +122,7 @@ const GUIDE_SECTIONS = [
 		title: 'GUIDE_SECTION_ACTIONS',
 		entries: [
 			{ button: '#attackButton', key: 'attackButton' },
+			{ button: '#nextTargetButton', key: 'nextTargetButton' }, // UltimateRO
 			{ button: '#pickupButton', key: 'pickupButton' },
 			{ button: '#talktonpcButton', key: 'talktonpcButton' }
 		]
@@ -126,6 +130,7 @@ const GUIDE_SECTIONS = [
 	{
 		title: 'GUIDE_SECTION_LEFT',
 		entries: [
+			{ button: '#padButton', key: 'padButton' }, // UltimateRO
 			{ button: '#f10Button', key: 'f10Button' },
 			{ button: '#f12Button', key: 'f12Button' },
 			{ button: '#insButton', key: 'insButton' }
@@ -221,6 +226,12 @@ function applyTexts() {
 	root.querySelector('#guideNeverLabel').textContent = getText('GUIDE_NEVER_SHOW');
 	root.querySelector('#pickerInfo').textContent = getText('PICKER_INFO');
 	root.querySelector('#pickerRemove').textContent = getText('PICKER_REMOVE');
+	root.querySelector('#padTitle').textContent = getText('TIP_padButton');
+	root.querySelector('#padReset').textContent = getText('PAD_RESET');
+	root.querySelector('#padSizeLabel').textContent = getText('PAD_SIZE');
+	root.querySelector('#padFadeLabel').textContent = getText('PAD_FADE');
+	root.querySelector('#padLeftLabel').textContent = getText('PAD_LEFT');
+	drawPad();
 	root.querySelector('#guideCloseButton').title = getText('GUIDE_CLOSE');
 	buildGuide(root);
 }
@@ -840,6 +851,94 @@ function setupPicker(root) {
 }
 
 /**
+ * UltimateRO: ajustes de los botones. Se guardan en el celular, para todos los personajes. Las medidas estan en
+ * Common.css: aqui solo se cambian --ur-tam y --ur-opacidad.
+ */
+const PAD_LIMITS = {
+	padSize: { min: 80, max: 150, step: 10 },
+	padFade: { min: 0, max: 70, step: 10 }
+};
+
+function applyPad() {
+	const page = document.documentElement;
+	page.style.setProperty('--ur-tam', _preferences.padSize / 100);
+	page.style.setProperty('--ur-opacidad', 1 - _preferences.padFade / 100);
+	page.toggleAttribute('data-ur-zurdo', _preferences.padLeft);
+	MobileUI.getRoot().querySelector('#MobileUI').classList.toggle('zurdo', _preferences.padLeft);
+}
+
+function drawPad(note = '') {
+	const root = MobileUI.getRoot();
+	const toggle = root.querySelector('#padLeft');
+
+	root.querySelector('#padSize').textContent = `${_preferences.padSize}%`;
+	root.querySelector('#padFade').textContent = `${_preferences.padFade}%`;
+	toggle.textContent = getText(_preferences.padLeft ? 'PAD_ON' : 'PAD_OFF');
+	toggle.classList.toggle('on', _preferences.padLeft);
+	root.querySelector('#padNote').textContent = note;
+	root.querySelectorAll('[data-pad]').forEach(button => {
+		const key = button.dataset.pad === 'size' ? 'padSize' : 'padFade';
+		const limit = button.dataset.step > 0 ? PAD_LIMITS[key].max : PAD_LIMITS[key].min;
+		button.disabled = _preferences[key] === limit;
+	});
+}
+
+function stepPad(key, step) {
+	const { min, max, step: size } = PAD_LIMITS[key];
+	const button = MobileUI.getRoot().querySelector('#attackButton');
+	const before = button.getBoundingClientRect().width;
+	const previous = _preferences[key];
+
+	_preferences[key] = Math.max(min, Math.min(max, previous + step * size));
+	applyPad();
+
+	// En esta pantalla ya no caben mas grandes
+	if (key === 'padSize' && step > 0 && button.getBoundingClientRect().width - before < 0.5) {
+		_preferences[key] = previous;
+		applyPad();
+		drawPad(getText('PAD_MAX'));
+		return;
+	}
+	drawPad();
+	_preferences.save();
+}
+
+function setupPad(root) {
+	const pad = root.querySelector('#padWindow');
+
+	['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click'].forEach(type => {
+		pad.addEventListener(type, event => event.stopPropagation());
+	});
+	pad.addEventListener('click', event => {
+		const button = event.target.closest('button');
+		if (!button) {
+			return;
+		}
+		if (button.dataset.pad) {
+			stepPad(button.dataset.pad === 'size' ? 'padSize' : 'padFade', parseInt(button.dataset.step, 10));
+		} else if (button.id === 'padClose') {
+			pad.classList.add('disabled');
+		} else {
+			if (button.id === 'padLeft') {
+				_preferences.padLeft = !_preferences.padLeft;
+			} else {
+				Object.assign(_preferences, { padSize: 100, padFade: 0, padLeft: false });
+			}
+			MobileUI.releaseButtons();
+			applyPad();
+			drawPad();
+			_preferences.save();
+		}
+	});
+	bindButton(root, '#padButton', e => {
+		drawPad();
+		pad.classList.toggle('disabled');
+		stopPropagation(e);
+	});
+	applyPad();
+}
+
+/**
  * Un boton sin nada explica como llenarlo
  */
 let _emptyTipTimer = null;
@@ -1214,6 +1313,17 @@ MobileUI.init = function init() {
 
 	bindPress(
 		root,
+		'#nextTargetButton',
+		() => {
+			if (canAct() && !TouchTarget.next()) {
+				flashTip(root.querySelector('#nextTargetButton'), getText('NEXT_NONE'));
+			}
+		},
+		() => false
+	);
+
+	bindPress(
+		root,
 		'#pickupButton',
 		pickUpItem,
 		() => {
@@ -1249,6 +1359,7 @@ MobileUI.init = function init() {
 
 	setupGuide(root);
 	setupPicker(root); // UltimateRO
+	setupPad(root);
 	applyTexts();
 	loadTexts();
 };
@@ -1451,6 +1562,7 @@ function toggleButtons() {
 			'#joystickContainer',
 			'#buttonContainer',
 			'#attackButton',
+			'#nextTargetButton',
 			'#pickupButton',
 			'#talktonpcButton',
 			'#switchshorcutButton',
@@ -1509,6 +1621,7 @@ function toggleButtons() {
 			'#joystickContainer',
 			'#buttonContainer',
 			'#attackButton',
+			'#nextTargetButton',
 			'#pickupButton',
 			'#talktonpcButton',
 			'#switchshorcutButton',
@@ -1861,7 +1974,7 @@ function pickUpItem() {
 }
 
 /**
- * UltimateRO: el joystick aparece donde se apoya el pulgar, en la zona de abajo a la izquierda. Mobile.js reparte los
+ * UltimateRO: el joystick aparece donde se apoya el pulgar, en la zona de abajo a la izquierda (a la derecha si es zurdo). Mobile.js reparte los
  * dedos y avisa por aqui: asi una ventana encima se queda con sus toques y el otro dedo queda libre.
  */
 const STICK_ZONE = { width: 0.33, top: 0.4 };
@@ -1876,7 +1989,7 @@ MobileUI.canStick = function canStick(x, y) {
 		!Session.FreezeUI &&
 		Mouse.state !== Mouse.MOUSE_STATE.USESKILL &&
 		this._host.style.display !== 'none' &&
-		x < window.innerWidth * STICK_ZONE.width &&
+		(_preferences.padLeft ? window.innerWidth - x : x) < window.innerWidth * STICK_ZONE.width &&
 		y > window.innerHeight * STICK_ZONE.top
 	);
 };
@@ -2203,6 +2316,7 @@ MobileUI.onRemove = function onRemove() {
 	this.releaseButtons();
 	this.stickEnd();
 	closePicker();
+	this.getRoot().querySelector('#padWindow').classList.add('disabled');
 	_preferences.y = 0;
 	_preferences.x = 0;
 	_preferences.zIndex = 1000;

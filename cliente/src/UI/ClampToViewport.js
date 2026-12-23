@@ -62,6 +62,8 @@ export default function UIClamp(el, WIDTH, HEIGHT, magnet) {
  */
 function fitToViewportOnTouch(el, WIDTH, HEIGHT) {
 	if (!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) return;
+	// Los controles tactiles son una capa del tamano exacto de la pantalla: con la escala quedaban separados del borde derecho
+	if (el.id === 'MobileUI') return;
 	const w = el.offsetWidth;
 	const h = el.offsetHeight;
 	if (!w || !h) return;

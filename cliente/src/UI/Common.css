@@ -214,6 +214,30 @@ ui-button {
 		--ur-filas: 1;
 		--ur-barra: 1;
 		--ur-bajo-barra: calc(4px + 34px * var(--ur-filas) * var(--ur-barra));
+		/* Ajustes del jugador (MobileUI.js): tamano y opacidad de los botones de pelea */
+		--ur-tam: 1;
+		--ur-opacidad: 1;
+		--ur-alto: 100vh;
+		/* Agrandados llegan hasta donde no tapan el minimapa ni el Cash Shop y le queda lugar al chat */
+		--ur-b-max: min(
+			calc((var(--ur-alto) - 22px - 128px * var(--ur-map)) / 46.1),
+			calc((var(--ur-alto) - 87px) / 53),
+			calc((100vw - var(--ur-joy-left) - 25 * var(--ur-u) - var(--ur-pad-right) - 154px) / 55)
+		);
+		--ur-b: max(calc(var(--ur-u) * min(var(--ur-tam), 1)), min(calc(var(--ur-u) * var(--ur-tam)), var(--ur-b-max)));
+	}
+	/* Zurdo: el chat y los contadores de PvP van con el joystick, que esta a la derecha */
+	:root[data-ur-zurdo] {
+		--ur-chat-left: auto;
+		--ur-chat-right: calc(var(--ur-joy-left) + 25 * var(--ur-u) + 6px);
+		--ur-pvp-left: auto;
+		--ur-pvp-right: 44px;
+		--ur-pvp-origen: 100% 0;
+	}
+}
+@supports (height: 100dvh) {
+	:root {
+		--ur-alto: 100dvh;
 	}
 }
 @media (pointer: coarse) and (max-width: 860px) {

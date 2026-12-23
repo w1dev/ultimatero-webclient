@@ -25,6 +25,8 @@ Cambios de UltimateRO (fecha y resumen):
 - 2026-12-22: los comandos aceptan la mayuscula y el espacio que pone el teclado del celular
 - 2026-12-23: controles del celular rehechos
 - 2026-12-23: botones con icono y cooldown, pociones y chat plegado en celular
+- 2026-12-23: siguiente objetivo, tamano, transparencia y modo zurdo en celular
+- 2026-12-23: comentario mas claro en ClampToViewport
 
 Archivos modificados o nuevos:
 
@@ -69,6 +71,8 @@ Archivos modificados o nuevos:
 - `src/UI/Components/MobileUI/MobileUI.html`
 - `src/UI/Components/MobileUI/MobileUI.js`
 - `src/UI/Components/MobileUI/robrowser_mobileui.txt`
+- `src/UI/Components/PvPCount/PvPCount.css`
+- `src/UI/Components/PvPTimer/PvPTimer.css`
 - `src/UI/Components/QuickSlot/QuickSlot.css`
 - `src/UI/Components/Roulette/Roulette.js`
 - `src/UI/Components/ShortCut/ShortCut.css`
