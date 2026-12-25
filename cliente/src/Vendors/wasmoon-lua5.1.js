@@ -979,7 +979,10 @@ var exports = {};
 			}
 		}
 		pushTable(object, options = {}) {
-			if (!options.refs) {
+			// UltimateRO: only the outermost table frees the refs. A nested one used to free its parents' too, and freeing
+			// a ref twice makes luaL_ref hand out the same slot again: a function held from JS became a table.
+			const isRoot = !options.refs;
+			if (isRoot) {
 				options.refs = new Map();
 			}
 			else {
@@ -1022,9 +1025,10 @@ var exports = {};
 				}
 			}
 			finally {
-				const registerRefs = options.refs.values();
-				for (const ref of registerRefs) {
-					this.luaApi.luaL_unref(this.address, LUA_REGISTRYINDEX, ref);
+				if (isRoot) {
+					for (const ref of options.refs.values()) {
+						this.luaApi.luaL_unref(this.address, LUA_REGISTRYINDEX, ref);
+					}
 				}
 			}
 		}

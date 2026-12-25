@@ -301,6 +301,8 @@ function UpdateBody(job) {
 
 	// The body style (if any) is applied again at the end, for the new job.
 	this._bodyStyleJob = null;
+	// UltimateRO: whether the style's sprite is the one drawn (see the load callbacks below)
+	this._bodyStyleLoaded = false;
 
 	// Check if this is a transformation job (monster or form)
 	// If so, don't update _job - it should preserve the original job
@@ -488,8 +490,11 @@ function UpdateBody(job) {
 
 			// Only update if callback is valid
 			if (!isStaleCallback && isBodyToDraw(job, currentJob, this.costume)) {
-				this.files.body.spr = path + '.spr';
-				this.files.body.act = actPath + '.act';
+				// UltimateRO: the job's body can finish loading after its style's (a suit); it must not replace it
+				if (!this._bodyStyleLoaded || hasTransformation.call(this)) {
+					this.files.body.spr = path + '.spr';
+					this.files.body.act = actPath + '.act';
+				}
 
 				// Apply head suppression/restoration
 				// Apply head suppression/restoration
@@ -651,6 +656,8 @@ function UpdateBodyStyle(look) {
 		return;
 	}
 
+	const requestedLook = look; // UltimateRO: `look` changes below
+
 	setTimeout(
 		function () {
 			this._body = look;
@@ -715,6 +722,12 @@ function UpdateBodyStyle(look) {
 						return;
 					}
 
+					// UltimateRO: a newer style was asked for while this one loaded
+					if (this._body !== requestedLook) {
+						return;
+					}
+
+					this._bodyStyleLoaded = true;
 					this.files.body.spr = path + '.spr';
 					this.files.body.act = path + '.act';
 

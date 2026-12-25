@@ -1,6 +1,6 @@
 # Versiones originales y cambios
 
-Exportado el 2026-12-23. Los archivos completos con nuestros cambios estan en `cliente/`; aqui, contra que version comparar.
+Exportado el 2026-12-25. Los archivos completos con nuestros cambios estan en `cliente/`; aqui, contra que version comparar.
 
 ## cliente/
 
@@ -27,6 +27,7 @@ Cambios de UltimateRO (fecha y resumen):
 - 2026-12-23: botones con icono y cooldown, pociones y chat plegado en celular
 - 2026-12-23: siguiente objetivo, tamano, transparencia y modo zurdo en celular
 - 2026-12-23: comentario mas claro en ClampToViewport
+- 2026-12-25: los trajes se ven y las capas van detras del personaje
 
 Archivos modificados o nuevos:
 
@@ -44,6 +45,7 @@ Archivos modificados o nuevos:
 - `src/Core/RenderGuard.js`
 - `src/Network/PacketStructure.js`
 - `src/Renderer/EffectManager.js`
+- `src/Renderer/Entity/EntityView.js`
 - `src/Renderer/EntityManager.js`
 - `src/Renderer/GR2/GR2ModelRenderer.js`
 - `src/Renderer/Map/AnimatedModels.js`
@@ -84,4 +86,5 @@ Archivos modificados o nuevos:
 - `src/UI/TouchDrag.js`
 - `src/Utils/TouchKeyboard.js`
 - `src/Utils/TouchScreen.js`
+- `src/Vendors/wasmoon-lua5.1.js`
 
